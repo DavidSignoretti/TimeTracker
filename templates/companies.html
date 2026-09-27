@@ -1,0 +1,194 @@
+{% extends 'layout.html' %}
+
+{% block title %}Companies - Time Tracker & Invoicing{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12 d-flex justify-content-between align-items-center">
+        <div>
+            <h1><i class="fas fa-building text-primary"></i> Companies</h1>
+            <p class="text-muted mb-0">Select a company to manage or create a new one.</p>
+        </div>
+        <div>
+            <a href="#createCompanyCard" class="btn btn-success">
+                <i class="fas fa-plus-circle me-1"></i> Add New Company
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-5">
+    <div class="col-md-12">
+        <h3 class="mb-3"><i class="fas fa-list"></i> Available Companies</h3>
+        {% if companies %}
+            <div class="row">
+                {% for comp in companies %}
+                <div class="col-lg-6 mb-4">
+                    <div class="card h-100 shadow-sm border-{{ 'primary' if selected_company_id == comp.id else 'secondary' }}">
+                        <div class="card-header d-flex justify-content-between align-items-center bg-{{ 'primary text-white' if selected_company_id == comp.id else 'dark' }}">
+                            <h5 class="mb-0">
+                                <i class="fas fa-building me-2"></i> {{ comp.company_name }}
+                                {% if selected_company_id == comp.id %}
+                                    <span class="badge bg-light text-dark ms-2">Active</span>
+                                {% endif %}
+                            </h5>
+                            <div>
+                                <a href="{{ url_for('select_company', company_id=comp.id) }}" class="btn btn-sm btn-{{ 'light' if selected_company_id == comp.id else 'primary' }}">
+                                    <i class="fas fa-tachometer-alt me-1"></i> Select & Open Dashboard
+                                </a>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <h6 class="text-muted mb-1"><i class="fas fa-map-marker-alt me-1"></i> Address</h6>
+                                    <p class="mb-0">
+                                        {% if comp.address %}{{ comp.address }}<br>{% endif %}
+                                        {% if comp.city or comp.province or comp.postal_code %}
+                                            {{ comp.city or '' }}{% if comp.city and comp.province %}, {% endif %}{{ comp.province or '' }} {{ comp.postal_code or '' }}
+                                        {% else %}
+                                            <em class="text-muted">Not specified</em>
+                                        {% endif %}
+                                    </p>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <h6 class="text-muted mb-1"><i class="fas fa-address-book me-1"></i> Contact</h6>
+                                    <p class="mb-0">
+                                        {% if comp.email %}<strong>Email:</strong> {{ comp.email }}<br>{% endif %}
+                                        {% if comp.etransfer_email %}<strong>e-Transfer:</strong> {{ comp.etransfer_email }}<br>{% endif %}
+                                        {% if comp.phone %}<strong>Phone:</strong> {{ comp.phone }}<br>{% endif %}
+                                        {% if comp.website %}<strong>Website:</strong> <a href="{{ comp.website }}" target="_blank">{{ comp.website }}</a><br>{% endif %}
+                                        {% if not comp.email and not comp.etransfer_email and not comp.phone and not comp.website %}
+                                            <em class="text-muted">No contact info</em>
+                                        {% endif %}
+                                    </p>
+                                </div>
+                            </div>
+                            <hr class="my-2">
+                            <div class="row text-sm">
+                                <div class="col-md-6">
+                                    <small class="text-muted">Tax / HST #:</small> <strong>{{ comp.tax_number or 'N/A' }}</strong><br>
+                                    <small class="text-muted">HST Rate:</small> <strong>{{ (comp.default_hst_rate * 100)|round(2) }}%</strong>
+                                </div>
+                                <div class="col-md-6">
+                                    <small class="text-muted">Starting Inv #:</small> <strong>{{ comp.starting_invoice_number }}</strong><br>
+                                    <small class="text-muted">Starting Quo #:</small> <strong>{{ comp.starting_quote_number }}</strong>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-footer d-flex justify-content-between align-items-center bg-dark">
+                            <small class="text-muted">Theme: <span class="badge bg-secondary">{{ comp.theme or 'nord' }}</span></small>
+                            <div>
+                                <a href="{{ url_for('company_settings', company_id=comp.id) }}" class="btn btn-sm btn-outline-secondary">
+                                    <i class="fas fa-cog me-1"></i> Settings
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle me-2"></i> No companies registered yet. Create your first company below to begin tracking time and invoicing.
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row" id="createCompanyCard">
+    <div class="col-md-12">
+        <div class="card shadow">
+            <div class="card-header bg-success text-white">
+                <h4 class="mb-0"><i class="fas fa-plus-circle me-2"></i> Create New Company</h4>
+            </div>
+            <div class="card-body">
+                <form method="post" action="{{ url_for('companies') }}">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="company_name" class="form-label">Company Name *</label>
+                            <input type="text" class="form-control" id="company_name" name="company_name" placeholder="e.g. Acme Innovations Inc." required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="tax_number" class="form-label">Tax Number (HST/GST)</label>
+                            <input type="text" class="form-control" id="tax_number" name="tax_number" placeholder="123456789RT0001">
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-12">
+                            <label for="address" class="form-label">Address</label>
+                            <input type="text" class="form-control" id="address" name="address" placeholder="123 Business Way">
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label for="city" class="form-label">City</label>
+                            <input type="text" class="form-control" id="city" name="city" placeholder="Toronto">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="province" class="form-label">Province / State</label>
+                            <input type="text" class="form-control" id="province" name="province" placeholder="ON">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="postal_code" class="form-label">Postal / Zip Code</label>
+                            <input type="text" class="form-control" id="postal_code" name="postal_code" placeholder="M5V 2T6">
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="email" class="form-label">Email</label>
+                            <input type="email" class="form-control" id="email" name="email" placeholder="billing@company.com">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="etransfer_email" class="form-label">Email for e-Transfers</label>
+                            <input type="email" class="form-control" id="etransfer_email" name="etransfer_email" placeholder="etransfers@company.com">
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="phone" class="form-label">Phone</label>
+                            <input type="tel" class="form-control" id="phone" name="phone" placeholder="(555) 000-0000">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="website" class="form-label">Website</label>
+                            <input type="url" class="form-control" id="website" name="website" placeholder="https://example.com">
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-3">
+                            <label for="default_hst_rate" class="form-label">Default HST Rate (%) *</label>
+                            <input type="number" min="0" max="100" step="0.01" class="form-control" id="default_hst_rate" name="default_hst_rate" value="13" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="starting_invoice_number" class="form-label">Starting Invoice #</label>
+                            <input type="number" min="1000" class="form-control" id="starting_invoice_number" name="starting_invoice_number" value="1000" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="starting_quote_number" class="form-label">Starting Quote #</label>
+                            <input type="number" min="1000" class="form-control" id="starting_quote_number" name="starting_quote_number" value="1000" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="theme" class="form-label">Theme</label>
+                            <select class="form-select" id="theme" name="theme">
+                                <option value="nord" selected>Nord</option>
+                                <option value="dracula">Dracula</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="text-end mt-4">
+                        <button type="submit" class="btn btn-success px-4">
+                            <i class="fas fa-plus me-1"></i> Create Company
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

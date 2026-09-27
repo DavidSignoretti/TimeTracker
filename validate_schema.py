@@ -16,7 +16,8 @@ def get_expected_tables():
         models.Invoice,
         models.Task,
         models.Quote,
-        models.CompanySettings
+        models.CompanySettings,
+        models.CalendarEvent
     ]
     
     # Extract table info from each model

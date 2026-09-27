@@ -85,9 +85,9 @@
                     <td>{{ entry.client.name }}</td>
                     <td>
                         {{ entry.item }}
-                        {% if entry.task_id %}
+                        {% if entry.task %}
                             <br><small class="text-muted">
-                                <a href="{{ url_for('edit_task', task_id=entry.task_id) }}">
+                                <a href="{{ url_for('edit_task', task_id=entry.task.id) }}">
                                     <i class="fas fa-link"></i> Linked Task
                                 </a>
                             </small>

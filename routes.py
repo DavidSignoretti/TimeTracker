@@ -1,4 +1,4 @@
-from flask import render_template, request, redirect, url_for, flash, jsonify, send_file, abort
+from flask import render_template, request, redirect, url_for, flash, jsonify, send_file, abort, session
 from sqlalchemy import func, desc
 from app import app, db
 from models import Client, TimeEntry, Invoice, CompanySettings, Task, TaskStatus, HourlyRate, Quote, QuoteStatus, CalendarEvent
@@ -6,6 +6,18 @@ from utils import generate_invoice_pdf, generate_quote_pdf, calculate_hours
 from datetime import datetime, date, timedelta
 import os
 import io
+
+def get_current_company():
+    company_id = session.get('company_id')
+    if company_id:
+        company = CompanySettings.query.get(company_id)
+        if company:
+            return company
+    company = CompanySettings.query.first()
+    if company:
+        session['company_id'] = company.id
+        return company
+    return None
 
 # Add utility function for template context
 @app.context_processor
@@ -18,7 +30,7 @@ def utility_processor():
 @app.route('/tasks')
 def tasks():
     # Get filter parameters
-    client_id = request.args.get('client_id', type=int)
+    client_id = request.args.get('client_id')
     status = request.args.get('status')
     priority = request.args.get('priority', type=int)
 
@@ -69,7 +81,7 @@ def add_task():
         # Create new task
         new_task = Task(
             title=title,
-            client_id=int(client_id),
+            client_id=client_id,
             description=description,
             status=status,
             priority=priority,
@@ -87,14 +99,14 @@ def add_task():
     clients = Client.query.order_by(Client.name).all()
     return render_template('add_task.html', clients=clients)
 
-@app.route('/tasks/<int:task_id>/edit', methods=['GET', 'POST'])
+@app.route('/tasks/<string:task_id>/edit', methods=['GET', 'POST'])
 def edit_task(task_id):
     task = Task.query.get_or_404(task_id)
 
     if request.method == 'POST':
         # Extract data from form
         task.title = request.form.get('title')
-        task.client_id = int(request.form.get('client_id'))
+        task.client_id = request.form.get('client_id')
         task.description = request.form.get('description')
         task.status = request.form.get('status')
         task.priority = int(request.form.get('priority'))
@@ -120,7 +132,7 @@ def edit_task(task_id):
     clients = Client.query.order_by(Client.name).all()
     return render_template('edit_task.html', task=task, clients=clients)
 
-@app.route('/tasks/<int:task_id>/delete', methods=['POST'])
+@app.route('/tasks/<string:task_id>/delete', methods=['POST'])
 def delete_task(task_id):
     task = Task.query.get_or_404(task_id)
 
@@ -130,7 +142,7 @@ def delete_task(task_id):
     flash('Task deleted successfully!', 'success')
     return redirect(url_for('tasks'))
 
-@app.route('/timer/task/<int:task_id>')
+@app.route('/timer/task/<string:task_id>')
 def timer_with_task(task_id):
     task = Task.query.get_or_404(task_id)
     clients = Client.query.all()
@@ -138,16 +150,105 @@ def timer_with_task(task_id):
 
     # Pre-fill the timer form with task information
     return render_template('timer.html', 
-                          clients=clients,
+                          clients=clients, 
                           selected_client_id=task.client_id,
                           item=task.title,
                           task_id=task.id,
                           today=today)
 
-# Home route
+# Default start page: Company listing and creation
 @app.route('/')
-def index():
-    # Get some stats for the dashboard
+@app.route('/companies', methods=['GET', 'POST'])
+def companies():
+    if request.method == 'POST':
+        try:
+            company_name = request.form.get('company_name')
+            if not company_name or not company_name.strip():
+                flash('Company name is required.', 'danger')
+                return redirect(url_for('companies'))
+
+            address = request.form.get('address')
+            city = request.form.get('city')
+            province = request.form.get('province')
+            postal_code = request.form.get('postal_code')
+            phone = request.form.get('phone')
+            email = request.form.get('email')
+            etransfer_email = request.form.get('etransfer_email')
+            website = request.form.get('website')
+            tax_number = request.form.get('tax_number')
+
+            hst_rate_str = request.form.get('default_hst_rate', '13')
+            try:
+                hst_rate_val = float(hst_rate_str)
+                if hst_rate_val > 1.0:
+                    default_hst_rate = hst_rate_val / 100.0
+                else:
+                    default_hst_rate = hst_rate_val
+            except ValueError:
+                default_hst_rate = 0.13
+
+            starting_invoice_number = int(request.form.get('starting_invoice_number', 1000))
+            starting_quote_number = int(request.form.get('starting_quote_number', 1000))
+            if starting_invoice_number < 1000:
+                starting_invoice_number = 1000
+            if starting_quote_number < 1000:
+                starting_quote_number = 1000
+
+            theme = request.form.get('theme', 'nord')
+
+            new_company = CompanySettings(
+                company_name=company_name.strip(),
+                address=address,
+                city=city,
+                province=province,
+                postal_code=postal_code,
+                phone=phone,
+                email=email,
+                etransfer_email=etransfer_email,
+                website=website,
+                tax_number=tax_number,
+                default_hst_rate=default_hst_rate,
+                starting_invoice_number=starting_invoice_number,
+                starting_quote_number=starting_quote_number,
+                theme=theme
+            )
+            db.session.add(new_company)
+            db.session.commit()
+
+            session['company_id'] = new_company.id
+            flash(f'Company "{new_company.company_name}" created successfully!', 'success')
+            return redirect(url_for('dashboard'))
+        except Exception as e:
+            db.session.rollback()
+            flash(f'Error creating company: {str(e)}', 'danger')
+            return redirect(url_for('companies'))
+
+    all_companies = CompanySettings.query.order_by(CompanySettings.company_name).all()
+    selected_company_id = session.get('company_id')
+    return render_template('companies.html', companies=all_companies, selected_company_id=selected_company_id)
+
+@app.route('/companies/<string:company_id>/select')
+def select_company(company_id):
+    company = CompanySettings.query.get_or_404(company_id)
+    session['company_id'] = company.id
+    flash(f'Switched to company: {company.company_name}', 'info')
+    return redirect(url_for('dashboard'))
+
+# Company Dashboard
+@app.route('/dashboard')
+@app.route('/companies/<string:company_id>/dashboard')
+def dashboard(company_id=None):
+    if company_id:
+        company = CompanySettings.query.get_or_404(company_id)
+        session['company_id'] = company.id
+    else:
+        company = get_current_company()
+
+    if not company:
+        flash('Please create or select a company first.', 'info')
+        return redirect(url_for('companies'))
+
+    # Get stats for the dashboard
     total_clients = Client.query.count()
     total_unbilled_hours = db.session.query(func.sum(TimeEntry.total_hours)).filter(TimeEntry.invoice_id.is_(None)).scalar() or 0
     total_unbilled_amount = db.session.query(
@@ -158,11 +259,17 @@ def index():
     recent_invoices = Invoice.query.order_by(Invoice.date_issued.desc()).limit(5).all()
 
     return render_template('index.html', 
+                         company=company,
                          total_clients=total_clients,
                          total_unbilled_hours=total_unbilled_hours,
                          total_unbilled_amount=total_unbilled_amount,
                          recent_time_entries=recent_time_entries,
                          recent_invoices=recent_invoices)
+
+# Alias for backwards compatibility
+@app.route('/index')
+def index():
+    return redirect(url_for('companies'))
 
 # Client routes
 @app.route('/clients')
@@ -236,7 +343,7 @@ def add_client():
 
     return render_template('add_client.html')
 
-@app.route('/clients/<int:client_id>/edit', methods=['GET', 'POST'])
+@app.route('/clients/<string:client_id>/edit', methods=['GET', 'POST'])
 def edit_client(client_id):
     client = Client.query.get_or_404(client_id)
 
@@ -274,12 +381,12 @@ def edit_client(client_id):
 
                         if rate_id:
                             # Update existing rate
-                            rate = HourlyRate.query.get(int(rate_id))
+                            rate = HourlyRate.query.get(rate_id)
                             if rate:
                                 rate.name = name
                                 rate.rate = float(value)
                                 rate.is_default = is_default
-                                updated_rate_ids.append(int(rate_id))
+                                updated_rate_ids.append(rate_id)
                         else:
                             # Add new rate
                             rate = HourlyRate(
@@ -315,7 +422,7 @@ def edit_client(client_id):
 
     return render_template('edit_client.html', client=client)
 
-@app.route('/clients/<int:client_id>/delete', methods=['POST'])
+@app.route('/clients/<string:client_id>/delete', methods=['POST'])
 def delete_client(client_id):
     client = Client.query.get_or_404(client_id)
 
@@ -338,6 +445,11 @@ def time_entries():
 
 @app.route('/timer')
 def timer():
+    resume_entry_id = request.args.get('resume_entry_id') or request.args.get('entry_id')
+    entry = None
+    if resume_entry_id:
+        entry = TimeEntry.query.get(resume_entry_id)
+
     clients = Client.query.order_by(Client.name).all()
     today = date.today()
 
@@ -348,58 +460,91 @@ def timer():
                           clients=clients, 
                           today=today,
                           tasks=tasks,
-                          selected_client_id=None,
-                          item=None,
-                          task_id=None)
+                          entry=entry,
+                          selected_client_id=entry.client_id if entry else None,
+                          item=entry.item if entry else None,
+                          task_id=entry.task_id if entry else None)
 
 @app.route('/save-timer', methods=['POST'])
 def save_timer():
     try:
-        client_id = int(request.form['client_id'])
+        client_id = request.form['client_id']
         client = Client.query.get_or_404(client_id)
 
         item = request.form['item']
-        location = request.form['location']
+        location = request.form.get('location', '')
         entry_date = datetime.strptime(request.form['date'], '%Y-%m-%d').date()
-        time_in = datetime.strptime(request.form['time_in'], '%H:%M').time()
-        time_out = datetime.strptime(request.form['time_out'], '%H:%M').time()
-        total_hours = float(request.form['total_hours'])
+        time_in_str = request.form.get('time_in', '')
+        time_out_str = request.form.get('time_out', '')
+
+        if time_in_str:
+            time_in = datetime.strptime(time_in_str, '%H:%M').time()
+        else:
+            time_in = datetime.utcnow().time()
+
+        if time_out_str:
+            time_out = datetime.strptime(time_out_str, '%H:%M').time()
+        else:
+            time_out = datetime.utcnow().time()
+
+        total_hours = float(request.form.get('total_hours', 0.0) or 0.0)
 
         # Get the hourly rate
-        hourly_rate = float(request.form['hourly_rate'])
+        hourly_rate = float(request.form.get('hourly_rate', 0.0) or 0.0)
 
         # Get rate_id if it exists and is not 'default'
         rate_id = request.form.get('rate_id')
         if rate_id and rate_id != 'default':
             # Verify this rate belongs to the client
-            rate = HourlyRate.query.get(int(rate_id))
+            rate = HourlyRate.query.get(rate_id)
             if rate and rate.client_id == client_id:
                 hourly_rate = rate.rate
+        elif hourly_rate == 0.0:
+            hourly_rate = client.get_default_rate()
 
         # Get task_id if it exists
         task_id = request.form.get('task_id')
-        if task_id and task_id.strip():
-            task_id = int(task_id)
+        if task_id and task_id.strip() and task_id.strip() not in ('None', 'null', ''):
             # If a task is linked, update its status to in_progress if it's in todo
-            task = Task.query.get(task_id)
-            if task and task.status == TaskStatus.TODO.value:
-                task.status = TaskStatus.IN_PROGRESS.value
+            task = Task.query.get(task_id.strip())
+            if task and task.client_id == client_id:
+                task_id = task.id
+                if task.status == TaskStatus.TODO.value:
+                    task.status = TaskStatus.IN_PROGRESS.value
+            else:
+                task_id = None
         else:
             task_id = None
 
-        new_entry = TimeEntry(
-            client_id=client_id,
-            location=location,
-            item=item,
-            task_id=task_id,
-            date=entry_date,
-            time_in=time_in,
-            time_out=time_out,
-            total_hours=total_hours,
-            hourly_rate=hourly_rate
-        )
+        entry_id = request.form.get('entry_id')
+        entry = None
+        if entry_id:
+            entry = TimeEntry.query.get(entry_id)
 
-        db.session.add(new_entry)
+        if entry:
+            entry.client_id = client_id
+            entry.location = location
+            entry.item = item
+            entry.task_id = task_id
+            entry.date = entry_date
+            entry.time_in = time_in
+            entry.time_out = time_out
+            entry.total_hours = total_hours
+            entry.hourly_rate = hourly_rate
+        else:
+            entry = TimeEntry(
+                client_id=client_id,
+                location=location,
+                item=item,
+                task_id=task_id,
+                date=entry_date,
+                time_in=time_in,
+                time_out=time_out,
+                total_hours=total_hours,
+                hourly_rate=hourly_rate
+            )
+            db.session.add(entry)
+
         db.session.commit()
 
         flash('Time entry saved successfully!', 'success')
@@ -415,21 +560,33 @@ def add_time_entry():
 
     if request.method == 'POST':
         try:
-            client_id = int(request.form['client_id'])
+            client_id = request.form['client_id']
             client = Client.query.get_or_404(client_id)
 
             location = request.form['location']
             item = request.form['item']
             date_str = request.form['date']
-            time_in_str = request.form['time_in']
-            time_out_str = request.form['time_out']
+            time_in_str = request.form.get('time_in')
+            time_out_str = request.form.get('time_out')
+            entry_mode = request.form.get('entry_mode', 'time')  # 'time' or 'manual'
+            manual_total_hours_str = request.form.get('manual_total_hours')
+            task_id_str = request.form.get('task_id')
 
             entry_date = datetime.strptime(date_str, '%Y-%m-%d').date()
-            time_in = datetime.strptime(time_in_str, '%H:%M').time()
-            time_out = datetime.strptime(time_out_str, '%H:%M').time()
+            # Default parse time fields (required by DB), but allow manual hours override
+            if not time_in_str or not time_out_str:
+                # Fallback to 00:00 -> 00:00 if not provided (should not happen with current UI)
+                time_in = datetime.strptime('00:00', '%H:%M').time()
+                time_out = datetime.strptime('00:00', '%H:%M').time()
+            else:
+                time_in = datetime.strptime(time_in_str, '%H:%M').time()
+                time_out = datetime.strptime(time_out_str, '%H:%M').time()
 
-            # Calculate total hours
-            total_hours = calculate_hours(time_in, time_out)
+            # Determine total hours: from manual input or calculated
+            if entry_mode == 'manual' and manual_total_hours_str:
+                total_hours = float(manual_total_hours_str)
+            else:
+                total_hours = calculate_hours(time_in, time_out)
 
             # Get the hourly rate
             hourly_rate = float(request.form['hourly_rate'])
@@ -438,14 +595,22 @@ def add_time_entry():
             rate_id = request.form.get('rate_id')
             if rate_id and rate_id != 'default':
                 # Verify this rate belongs to the client
-                rate = HourlyRate.query.get(int(rate_id))
+                rate = HourlyRate.query.get(rate_id)
                 if rate and rate.client_id == client_id:
                     hourly_rate = rate.rate
+
+            # Optional link to a task
+            task_id = None
+            if task_id_str and task_id_str.strip() and task_id_str.strip() not in ('None', 'null', ''):
+                task = Task.query.get(task_id_str.strip())
+                if task and task.client_id == client_id:
+                    task_id = task.id
 
             new_entry = TimeEntry(
                 client_id=client_id,
                 location=location,
                 item=item,
+                task_id=task_id,
                 date=entry_date,
                 time_in=time_in,
                 time_out=time_out,
@@ -464,25 +629,79 @@ def add_time_entry():
 
     return render_template('add_time_entry.html', clients=clients, today=date.today())
 
-@app.route('/time-entries/<int:entry_id>/edit', methods=['GET', 'POST'])
+@app.route('/clients/<string:client_id>/tasks', methods=['GET'])
+def get_tasks_for_client(client_id: str):
+    """Return JSON list of tasks for a client, ordered by priority desc then due_date."""
+    client = Client.query.get_or_404(client_id)
+    tasks = Task.query.filter_by(client_id=client.id).order_by(Task.priority.desc(), Task.due_date).all()
+    return jsonify([
+        {
+            'id': t.id,
+            'title': t.title,
+            'status': t.status,
+            'priority': t.priority,
+            'due_date': t.due_date.strftime('%Y-%m-%d') if t.due_date else None
+        } for t in tasks
+    ])
+
+@app.route('/tasks/quick-add', methods=['POST'])
+def quick_add_task():
+    """Create a task quickly from a modal. Accepts JSON or form data. Returns JSON."""
+    title = request.values.get('title') or (request.json.get('title') if request.is_json else None)
+    client_id = request.values.get('client_id') or (request.json.get('client_id') if request.is_json else None)
+    description = request.values.get('description') or (request.json.get('description') if request.is_json else None)
+    if not title or not client_id:
+        return jsonify({'error': 'Missing title or client_id'}), 400
+
+    client = Client.query.get_or_404(client_id)
+    new_task = Task(
+        title=title.strip(),
+        client_id=client.id,
+        description=(description or '').strip(),
+        status=TaskStatus.TODO.value,
+        priority=0
+    )
+    db.session.add(new_task)
+    db.session.commit()
+    return jsonify({'id': new_task.id, 'title': new_task.title})
+
+@app.route('/time-entries/<string:entry_id>/edit', methods=['GET', 'POST'])
 def edit_time_entry(entry_id):
     entry = TimeEntry.query.get_or_404(entry_id)
     clients = Client.query.order_by(Client.name).all()
 
     if request.method == 'POST':
         try:
-            client_id = int(request.form['client_id'])
+            client_id = request.form['client_id']
             client = Client.query.get_or_404(client_id)
 
             entry.client_id = client_id
             entry.location = request.form['location']
             entry.item = request.form['item']
             entry.date = datetime.strptime(request.form['date'], '%Y-%m-%d').date()
-            entry.time_in = datetime.strptime(request.form['time_in'], '%H:%M').time()
-            entry.time_out = datetime.strptime(request.form['time_out'], '%H:%M').time()
 
-            # Recalculate total hours
-            entry.total_hours = calculate_hours(entry.time_in, entry.time_out)
+            # Support manual entry mode similar to add_time_entry
+            time_in_str = request.form.get('time_in')
+            time_out_str = request.form.get('time_out')
+            entry_mode = request.form.get('entry_mode', 'time')
+            manual_total_hours_str = request.form.get('manual_total_hours')
+
+            # Default parse time fields (required by DB), but allow manual hours override
+            if not time_in_str or not time_out_str:
+                time_in = datetime.strptime('00:00', '%H:%M').time()
+                time_out = datetime.strptime('00:00', '%H:%M').time()
+            else:
+                time_in = datetime.strptime(time_in_str, '%H:%M').time()
+                time_out = datetime.strptime(time_out_str, '%H:%M').time()
+
+            entry.time_in = time_in
+            entry.time_out = time_out
+
+            # Determine total hours: from manual input or calculated
+            if entry_mode == 'manual' and manual_total_hours_str:
+                entry.total_hours = float(manual_total_hours_str)
+            else:
+                entry.total_hours = calculate_hours(entry.time_in, entry.time_out)
 
             # Get the hourly rate
             hourly_rate = float(request.form['hourly_rate'])
@@ -491,11 +710,20 @@ def edit_time_entry(entry_id):
             rate_id = request.form.get('rate_id')
             if rate_id and rate_id != 'default':
                 # Verify this rate belongs to the client
-                rate = HourlyRate.query.get(int(rate_id))
+                rate = HourlyRate.query.get(rate_id)
                 if rate and rate.client_id == client_id:
                     hourly_rate = rate.rate
 
             entry.hourly_rate = hourly_rate
+
+            # Optional link to a task
+            task_id_str = request.form.get('task_id')
+            new_task_id = None
+            if task_id_str and task_id_str.strip() and task_id_str.strip() not in ('None', 'null', ''):
+                task = Task.query.get(task_id_str.strip())
+                if task and task.client_id == client_id:
+                    new_task_id = task.id
+            entry.task_id = new_task_id
 
             db.session.commit()
 
@@ -507,7 +735,7 @@ def edit_time_entry(entry_id):
 
     return render_template('edit_time_entry.html', entry=entry, clients=clients)
 
-@app.route('/time-entries/<int:entry_id>/delete', methods=['POST'])
+@app.route('/time-entries/<string:entry_id>/delete', methods=['POST'])
 def delete_time_entry(entry_id):
     entry = TimeEntry.query.get_or_404(entry_id)
 
@@ -533,17 +761,23 @@ def create_invoice():
 
     if request.method == 'POST':
         try:
-            client_id = int(request.form['client_id'])
+            client_id = request.form['client_id']
             client = Client.query.get_or_404(client_id)
 
             # Find the next invoice number
-            last_invoice = Invoice.query.order_by(Invoice.id.desc()).first()
-            if last_invoice:
-                # Extract the numeric part and increment
-                last_num = int(last_invoice.invoice_number.split('-')[-1])
-                invoice_number = f"INV-{last_num + 1:04d}"
-            else:
-                invoice_number = "INV-0001"
+            company = get_current_company()
+            starting_num = company.starting_invoice_number if company and company.starting_invoice_number else 1000
+            all_invoices = Invoice.query.all()
+            max_num = starting_num - 1
+            for inv in all_invoices:
+                try:
+                    num = int(inv.invoice_number.split('-')[-1])
+                    if num > max_num:
+                        max_num = num
+                except (ValueError, IndexError):
+                    pass
+            next_num = max(starting_num, max_num + 1)
+            invoice_number = f"INV-{next_num}"
 
             date_issued = datetime.strptime(request.form['date_issued'], '%Y-%m-%d').date()
 
@@ -561,7 +795,6 @@ def create_invoice():
             subtotal = sum(entry.total_hours * entry.hourly_rate for entry in entries)
 
             # Get company settings for HST rate
-            company = CompanySettings.query.first()
             hst_rate = company.default_hst_rate if company else 0.13  # Default to 13% if not set
 
             hst_amount = subtotal * hst_rate
@@ -598,7 +831,7 @@ def create_invoice():
 
     return render_template('create_invoice.html', clients=clients)
 
-@app.route('/get_unbilled_entries/<int:client_id>')
+@app.route('/get_unbilled_entries/<string:client_id>')
 def get_unbilled_entries(client_id):
     entries = TimeEntry.query.filter_by(client_id=client_id, invoice_id=None).order_by(TimeEntry.date).all()
 
@@ -617,14 +850,15 @@ def get_unbilled_entries(client_id):
 
     return jsonify(entries_data)
 
-@app.route('/invoices/<int:invoice_id>')
+@app.route('/invoices/<string:invoice_id>')
 def view_invoice(invoice_id):
     invoice = Invoice.query.get_or_404(invoice_id)
-    company = CompanySettings.query.first()
+    company = get_current_company()
 
     return render_template('view_invoice.html', invoice=invoice, company=company)
 
-@app.route('/invoices/<int:invoice_id>/update_status', methods=['POST'])
+@app.route('/invoices/<string:invoice_id>/update_status', methods=['POST'])
+@app.route('/invoices/<string:invoice_id>/status', methods=['POST'])
 def update_invoice_status(invoice_id):
     invoice = Invoice.query.get_or_404(invoice_id)
 
@@ -639,7 +873,7 @@ def update_invoice_status(invoice_id):
 
     return redirect(url_for('view_invoice', invoice_id=invoice_id))
 
-@app.route('/invoices/<int:invoice_id>/delete', methods=['POST'])
+@app.route('/invoices/<string:invoice_id>/delete', methods=['POST'])
 def delete_invoice(invoice_id):
     invoice = Invoice.query.get_or_404(invoice_id)
 
@@ -657,10 +891,10 @@ def delete_invoice(invoice_id):
 
     return redirect(url_for('invoices'))
 
-@app.route('/invoices/<int:invoice_id>/download')
+@app.route('/invoices/<string:invoice_id>/download')
 def download_invoice(invoice_id):
     invoice = Invoice.query.get_or_404(invoice_id)
-    company = CompanySettings.query.first()
+    company = get_current_company()
 
     if not company:
         flash('Please set up your company information first', 'danger')
@@ -695,17 +929,23 @@ def create_quote():
 
     if request.method == 'POST':
         try:
-            client_id = int(request.form['client_id'])
+            client_id = request.form['client_id']
             client = Client.query.get_or_404(client_id)
 
             # Find the next quote number
-            last_quote = Quote.query.order_by(Quote.id.desc()).first()
-            if last_quote:
-                # Extract the numeric part and increment
-                last_num = int(last_quote.quote_number.split('-')[-1])
-                quote_number = f"QUO-{last_num + 1:04d}"
-            else:
-                quote_number = "QUO-0001"
+            company = get_current_company()
+            starting_num = company.starting_quote_number if company and company.starting_quote_number else 1000
+            all_quotes = Quote.query.all()
+            max_num = starting_num - 1
+            for q in all_quotes:
+                try:
+                    num = int(q.quote_number.split('-')[-1])
+                    if num > max_num:
+                        max_num = num
+                except (ValueError, IndexError):
+                    pass
+            next_num = max(starting_num, max_num + 1)
+            quote_number = f"QUO-{next_num}"
 
             date_issued = datetime.strptime(request.form['date_issued'], '%Y-%m-%d').date()
             
@@ -725,7 +965,6 @@ def create_quote():
             subtotal = sum(entry.total_hours * entry.hourly_rate for entry in entries)
 
             # Get company settings for HST rate
-            company = CompanySettings.query.first()
             hst_rate = company.default_hst_rate if company else 0.13  # Default to 13% if not set
 
             hst_amount = subtotal * hst_rate
@@ -762,7 +1001,7 @@ def create_quote():
 
     return render_template('create_quote.html', clients=clients)
 
-@app.route('/get_unquoted_entries/<int:client_id>')
+@app.route('/get_unquoted_entries/<string:client_id>')
 def get_unquoted_entries(client_id):
     entries = TimeEntry.query.filter_by(client_id=client_id, invoice_id=None, quote_id=None).order_by(TimeEntry.date).all()
 
@@ -781,14 +1020,15 @@ def get_unquoted_entries(client_id):
 
     return jsonify(entries_data)
 
-@app.route('/quotes/<int:quote_id>')
+@app.route('/quotes/<string:quote_id>')
 def view_quote(quote_id):
     quote = Quote.query.get_or_404(quote_id)
-    company = CompanySettings.query.first()
+    company = get_current_company()
 
     return render_template('view_quote.html', quote=quote, company=company)
 
-@app.route('/quotes/<int:quote_id>/update_status', methods=['POST'])
+@app.route('/quotes/<string:quote_id>/update_status', methods=['POST'])
+@app.route('/quotes/<string:quote_id>/status', methods=['POST'])
 def update_quote_status(quote_id):
     quote = Quote.query.get_or_404(quote_id)
 
@@ -803,7 +1043,7 @@ def update_quote_status(quote_id):
 
     return redirect(url_for('view_quote', quote_id=quote_id))
 
-@app.route('/quotes/<int:quote_id>/delete', methods=['POST'])
+@app.route('/quotes/<string:quote_id>/delete', methods=['POST'])
 def delete_quote(quote_id):
     quote = Quote.query.get_or_404(quote_id)
 
@@ -821,7 +1061,7 @@ def delete_quote(quote_id):
 
     return redirect(url_for('quotes'))
 
-@app.route('/quotes/<int:quote_id>/convert', methods=['POST'])
+@app.route('/quotes/<string:quote_id>/convert', methods=['POST'])
 def convert_quote_to_invoice(quote_id):
     quote = Quote.query.get_or_404(quote_id)
 
@@ -841,10 +1081,10 @@ def convert_quote_to_invoice(quote_id):
         flash(f'Error converting quote to invoice: {str(e)}', 'danger')
         return redirect(url_for('view_quote', quote_id=quote_id))
 
-@app.route('/quotes/<int:quote_id>/download')
+@app.route('/quotes/<string:quote_id>/download')
 def download_quote(quote_id):
     quote = Quote.query.get_or_404(quote_id)
-    company = CompanySettings.query.first()
+    company = get_current_company()
 
     if not company:
         flash('Please set up your company information first', 'danger')
@@ -878,7 +1118,7 @@ def reports():
     end_date = (date(today.year, today.month + 1, 1) - timedelta(days=1)) if today.month < 12 else date(today.year, 12, 31)
 
     # Get query parameters
-    client_id = request.args.get('client_id', type=int)
+    client_id = request.args.get('client_id')
     start_date_str = request.args.get('start_date')
     end_date_str = request.args.get('end_date')
 
@@ -925,34 +1165,100 @@ def reports():
 
 # Company Settings routes
 @app.route('/company-settings', methods=['GET', 'POST'])
-def company_settings():
-    company = CompanySettings.query.first()
+@app.route('/companies/<string:company_id>/settings', methods=['GET', 'POST'])
+def company_settings(company_id=None):
+    if company_id:
+        company = CompanySettings.query.get_or_404(company_id)
+        session['company_id'] = company.id
+    else:
+        company = get_current_company()
 
     if not company:
         company = CompanySettings(
             company_name="Your Company Name",
-            default_hst_rate=0.13
+            default_hst_rate=0.13,
+            starting_invoice_number=1000,
+            starting_quote_number=1000
         )
         db.session.add(company)
         db.session.commit()
+        session['company_id'] = company.id
 
     if request.method == 'POST':
         try:
-            company.company_name = request.form['company_name']
-            company.address = request.form['address']
-            company.city = request.form['city']
-            company.province = request.form['province']
-            company.postal_code = request.form['postal_code']
-            company.phone = request.form['phone']
-            company.email = request.form['email']
-            company.website = request.form['website']
-            company.tax_number = request.form['tax_number']
-            company.default_hst_rate = float(request.form['default_hst_rate'])
+            # Handle logo upload
+            if 'logo' in request.files:
+                logo_file = request.files['logo']
+                if logo_file and logo_file.filename != '':
+                    logo_dir = os.path.join(app.root_path, 'static', 'images', 'company_logos')
+                    os.makedirs(logo_dir, exist_ok=True)
+                    _, ext = os.path.splitext(logo_file.filename)
+                    if not ext:
+                        ext = '.png'
+                    filename = f"logo_{company.id}{ext.lower()}"
+                    logo_path = os.path.join(logo_dir, filename)
+                    logo_file.save(logo_path)
+                    company.logo_filename = filename
+
+            # Starting invoice & quote numbers validation
+            starting_invoice_number = int(request.form.get('starting_invoice_number', company.starting_invoice_number or 1000))
+            starting_quote_number = int(request.form.get('starting_quote_number', company.starting_quote_number or 1000))
+
+            all_invoices = Invoice.query.all()
+            max_invoice_num = 0
+            for inv in all_invoices:
+                try:
+                    num = int(inv.invoice_number.split('-')[-1])
+                    if num > max_invoice_num:
+                        max_invoice_num = num
+                except (ValueError, IndexError):
+                    pass
+
+            all_quotes = Quote.query.all()
+            max_quote_num = 0
+            for q in all_quotes:
+                try:
+                    num = int(q.quote_number.split('-')[-1])
+                    if num > max_quote_num:
+                        max_quote_num = num
+                except (ValueError, IndexError):
+                    pass
+
+            if starting_invoice_number < 1000:
+                flash('Starting invoice number cannot be less than 1000.', 'danger')
+                return redirect(url_for('company_settings', company_id=company.id))
+            if starting_invoice_number < max_invoice_num:
+                flash(f'Starting invoice number cannot be less than the highest existing invoice number ({max_invoice_num}).', 'danger')
+                return redirect(url_for('company_settings', company_id=company.id))
+
+            if starting_quote_number < 1000:
+                flash('Starting quote number cannot be less than 1000.', 'danger')
+                return redirect(url_for('company_settings', company_id=company.id))
+            if starting_quote_number < max_quote_num:
+                flash(f'Starting quote number cannot be less than the highest existing quote number ({max_quote_num}).', 'danger')
+                return redirect(url_for('company_settings', company_id=company.id))
+
+            company.company_name = request.form.get('company_name', company.company_name)
+            company.address = request.form.get('address', company.address)
+            company.city = request.form.get('city', company.city)
+            company.province = request.form.get('province', company.province)
+            company.postal_code = request.form.get('postal_code', company.postal_code)
+            company.phone = request.form.get('phone', company.phone)
+            company.email = request.form.get('email', company.email)
+            company.etransfer_email = request.form.get('etransfer_email', company.etransfer_email)
+            company.website = request.form.get('website', company.website)
+            company.tax_number = request.form.get('tax_number', company.tax_number)
+            if 'default_hst_rate' in request.form:
+                company.default_hst_rate = float(request.form['default_hst_rate'])
+            company.starting_invoice_number = starting_invoice_number
+            company.starting_quote_number = starting_quote_number
+            company.theme = request.form.get('theme', company.theme or 'nord')
+            company.updated_at = datetime.utcnow()
 
             db.session.commit()
 
             flash('Company settings updated successfully!', 'success')
-            return redirect(url_for('company_settings'))
+            return redirect(url_for('company_settings', company_id=company.id))
         except Exception as e:
             db.session.rollback()
             flash(f'Error updating company settings: {str(e)}', 'danger')
@@ -1023,13 +1329,13 @@ def add_calendar_event():
             flash('Client is required', 'danger')
             return redirect(url_for('calendar'))
             
-        client_id = int(client_id_str)
+        client_id = client_id_str
         # Handle ISO strings from datetime-local input (YYYY-MM-DDTHH:MM)
         start_time = datetime.fromisoformat(start_time_str)
         end_time = datetime.fromisoformat(end_time_str)
 
         if task_id and task_id != '':
-            task_id = int(task_id)
+            task_id = task_id
         else:
             task_id = None
 
@@ -1070,7 +1376,7 @@ def add_calendar_event():
     
     return redirect(url_for('calendar'))
 
-@app.route('/calendar/edit/<int:event_id>', methods=['POST'])
+@app.route('/calendar/edit/<string:event_id>', methods=['POST'])
 def edit_calendar_event(event_id):
     event = CalendarEvent.query.get_or_404(event_id)
     try:
@@ -1082,11 +1388,11 @@ def edit_calendar_event(event_id):
         
         client_id_str = request.form.get('client_id')
         if client_id_str:
-            event.client_id = int(client_id_str)
+            event.client_id = client_id_str
             
         task_id = request.form.get('task_id')
         if task_id and task_id != '':
-            event.task_id = int(task_id)
+            event.task_id = task_id
         else:
             event.task_id = None
             
@@ -1115,7 +1421,7 @@ def edit_calendar_event(event_id):
     
     return redirect(url_for('calendar'))
 
-@app.route('/calendar/delete/<int:event_id>', methods=['POST'])
+@app.route('/calendar/delete/<string:event_id>', methods=['POST'])
 def delete_calendar_event(event_id):
     event = CalendarEvent.query.get_or_404(event_id)
     try:
@@ -1128,7 +1434,7 @@ def delete_calendar_event(event_id):
     
     return redirect(url_for('calendar'))
 
-@app.route('/calendar/from-task/<int:task_id>')
+@app.route('/calendar/from-task/<string:task_id>')
 def create_event_from_task(task_id):
     task = Task.query.get_or_404(task_id)
     return redirect(url_for('calendar', prefill_task_id=task_id))

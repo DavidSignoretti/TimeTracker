@@ -1,7 +1,7 @@
-docker run -d --name xstrat-qu-tracker \
+docker run -d --name xstrat-pd-tracker \
 -p 5001:5001 \
--v sqlite_data:/app/instance \
+-v "$(pwd)/instance":/app/instance \
 -e FLASK_APP=main.py \
 -e FLASK_ENV=production \
 --restart unless-stopped \
-xstrat-mr-tracker
+xstrat-pd-tracker

@@ -36,11 +36,17 @@ To run your Flask app using Docker, you'll need to create a Dockerfile and then 
     # Copy the application code into the container
     COPY . /app
 
-    # Expose the port that your Flask app will run on (default is 5000)
-    EXPOSE 5000
+    # Ensure instance directory exists for persistent SQLite database storage
+    RUN mkdir -p /app/instance
+
+    # Volume for SQLite database persistence
+    VOLUME ["/app/instance"]
+
+    # Expose the port that your Flask app will run on (default is 5001)
+    EXPOSE 5001
 
     # Command to run the Flask application.  Use gunicorn for production.
-    CMD ["gunicorn", "--bind", "0.0.0.0:5000", "app:app"]
+    CMD ["gunicorn", "--bind", "0.0.0.0:5001", "main:app"]
     # If your Flask app is in a file named "app.py" and the Flask
     # application instance is named "app".  Adjust as needed.
     ```
@@ -61,19 +67,22 @@ To run your Flask app using Docker, you'll need to create a Dockerfile and then 
 
 
 5. Run the Docker Container:
-* Run the Docker container based on the image you just built:
+* Run the Docker container based on the image you just built with volume persistence and automatic restart:
 
     ```bash
-    docker run -p 5000:5000 my-flask-app
+    docker run -d -p 5001:5001 -v "$(pwd)/instance":/app/instance --restart unless-stopped my-flask-app
     ```
 
     * `docker run`:  The command to run a container.
-    * `-p 5000:5000`:  Maps port 5000 on your host machine to port 5000 inside the container.  This allows you to access the Flask app from your browser.
+    * `-d`:  Runs the container in detached mode (in the background).
+    * `-p 5001:5001`:  Maps port 5001 on your host machine to port 5001 inside the container.  This allows you to access the Flask app from your browser.
+    * `-v "$(pwd)/instance":/app/instance`:  Mounts the local instance directory to persist the SQLite database to disk.
+    * `--restart unless-stopped`:  Ensures the container automatically restarts if it stops unexpectedly.
     * `my-flask-app`:  The name of the image to run.
 
 
 6. Access the Application:
-* Open your web browser and go to `http://localhost:5000/`.  You should see your Flask application running.
+* Open your web browser and go to `http://localhost:5001/`.  You should see your Flask application running.
 
 
 Explanation:
@@ -83,36 +92,42 @@ Container: A running instance of a Docker image.
 Using Docker Compose (Optional, for more complex apps):
 If your application has multiple services (e.g., a database), you can use Docker Compose to define and manage them.
 Create a docker-compose.yml file:
+```yaml
 version: '3.8'
 services:
   timetracker:
-    build: .  # Build from the current directory
+    build:
+      context: .
+      dockerfile: Dockerfile
     ports:
-      - "5000:5000"
+      - "5001:5001"
     volumes:
-      - sqlite_data:/app/instance  # Maps the SQLite database directory to a named volume
+      - ./instance:/app/instance  # Maps the local SQLite database directory to persist data to disk
     restart: unless-stopped
     environment:
       - FLASK_APP=main.py
       - FLASK_ENV=production
+```
 
-volumes:
-  sqlite_data:  # This creates a named volume that persists the SQLite database
-
+To run the application using the helper script:
+```bash
+bash docker.sh
+```
 
 Run the application with Docker Compose:
+```bash
 docker-compose up -d  # -d runs in detached mode (in the background)
+```
 
-The docker-compose.yml file above includes a named volume (sqlite_data) that maps to the /app/instance directory where the SQLite database is stored. This ensures that your database data persists across container restarts and even removals.
+The docker-compose.yml and Docker configuration ensure that the SQLite database directory (`/app/instance`) is persisted to disk on the host machine (`./instance`). This ensures that your database data persists across container restarts, stops, and rebuilds.
 
-When the container restarts (either manually or due to the "restart: unless-stopped" policy), it will automatically reconnect to the same SQLite database stored in the volume. This happens because:
-1. Docker volumes exist independently of containers and persist data between container lifecycles
-2. When a container starts, Docker automatically mounts the configured volumes
+When the container restarts (either manually or due to the "restart: unless-stopped" policy if it crashes or stops unexpectedly), it will automatically reconnect to the same SQLite database on disk. This happens because:
+1. Docker volumes/bind mounts persist data independently of container lifecycles
+2. When a container starts, Docker automatically mounts the configured instance directory
 3. The Flask application is configured to look for the database in the instance folder
 4. SQLAlchemy's "pool_pre_ping" option helps ensure database connections are reestablished after interruptions
 
 To stop the application:
-docker-compose down  # This stops the containers but preserves the volumes
-
-To completely remove everything including the database volume:
-docker-compose down -v  # The -v flag removes the volumes
+```bash
+docker-compose down  # This stops the containers while preserving database data on disk
+```

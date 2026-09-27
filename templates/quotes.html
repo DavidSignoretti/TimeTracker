@@ -39,8 +39,8 @@
                         </a>
                     </td>
                     <td>{{ quote.client.name }}</td>
-                    <td>{{ quote.date_issued.strftime('%Y-%m-%d') }}</td>
-                    <td>{{ quote.date_valid_until.strftime('%Y-%m-%d') }}</td>
+                    <td>{{ quote.date_issued.strftime('%Y-%m-%d') if quote.date_issued else '-' }}</td>
+                    <td>{{ quote.date_valid_until.strftime('%Y-%m-%d') if quote.date_valid_until else '-' }}</td>
                     <td>${{ quote.subtotal|round(2) }}</td>
                     <td>${{ quote.hst_amount|round(2) }}</td>
                     <td>${{ quote.total|round(2) }}</td>
@@ -58,27 +58,23 @@
                         {% endif %}
                     </td>
                     <td>
-                        <div class="dropdown">
-                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                                Actions
+                        <div class="btn-group" role="group">
+                            <a href="{{ url_for('view_quote', quote_id=quote.id) }}" class="btn btn-sm btn-outline-primary" title="View Quote">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                            <a href="{{ url_for('download_quote', quote_id=quote.id) }}" class="btn btn-sm btn-outline-info" title="Download PDF">
+                                <i class="fas fa-download"></i>
+                            </a>
+                            {% if quote.status != 'invoiced' %}
+                            <form action="{{ url_for('convert_quote_to_invoice', quote_id=quote.id) }}" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-outline-success" title="Convert to Invoice">
+                                    <i class="fas fa-file-invoice-dollar"></i>
+                                </button>
+                            </form>
+                            {% endif %}
+                            <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteQuoteModal{{ quote.id }}" title="Delete">
+                                <i class="fas fa-trash"></i>
                             </button>
-                            <ul class="dropdown-menu dropdown-menu-end">
-                                <li><a class="dropdown-item" href="{{ url_for('view_quote', quote_id=quote.id) }}">View</a></li>
-                                <li><a class="dropdown-item" href="{{ url_for('download_quote', quote_id=quote.id) }}">Download PDF</a></li>
-                                {% if quote.status != 'invoiced' %}
-                                <li>
-                                    <form action="{{ url_for('convert_quote_to_invoice', quote_id=quote.id) }}" method="post" class="d-inline">
-                                        <button type="submit" class="dropdown-item text-primary">Convert to Invoice</button>
-                                    </form>
-                                </li>
-                                {% endif %}
-                                <li><hr class="dropdown-divider"></li>
-                                <li>
-                                    <button class="dropdown-item text-danger" data-bs-toggle="modal" data-bs-target="#deleteQuoteModal{{ quote.id }}">
-                                        Delete
-                                    </button>
-                                </li>
-                            </ul>
                         </div>
                         
                         <!-- Delete Confirmation Modal -->

@@ -240,7 +240,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         
         var now = new Date();
-        var later = new Date(now.getTime() + 60 * 60 * 1000);
+        var later = new Date(now.getTime() + 30 * 60 * 1000);
         var pad = (n) => n.toString().padStart(2, '0');
         var format = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 
                        'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
@@ -265,6 +265,75 @@ document.addEventListener('DOMContentLoaded', function() {
         const clientId = selectedOption.getAttribute('data-client-id');
         if (clientId) {
             document.getElementById('edit_client_id').value = clientId;
+        }
+    });
+
+    // Auto-set end time to start time + 30 minutes
+    const startTimeInput = document.getElementById('start_time');
+    const endTimeInput = document.getElementById('end_time');
+    const allDayCheckbox = document.getElementById('all_day');
+
+    startTimeInput.addEventListener('change', function() {
+        if (this.value) {
+            if (!allDayCheckbox.checked) {
+                const startDate = new Date(this.value);
+                const endDate = new Date(startDate.getTime() + 30 * 60 * 1000);
+                
+                const pad = (n) => n.toString().padStart(2, '0');
+                const format = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 
+                               'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+                
+                endTimeInput.value = format(endDate);
+            } else {
+                const datePart = this.value.substring(0, 10);
+                this.value = datePart + 'T00:00';
+                endTimeInput.value = datePart + 'T23:59';
+            }
+        }
+    });
+
+    // Handle All Day checkbox
+    allDayCheckbox.addEventListener('change', function() {
+        if (this.checked) {
+            if (startTimeInput.value) {
+                const datePart = startTimeInput.value.substring(0, 10);
+                startTimeInput.value = datePart + 'T00:00';
+                endTimeInput.value = datePart + 'T23:59';
+            }
+        }
+    });
+
+    // Similar logic for Edit Modal
+    const editStartTimeInput = document.getElementById('edit_start_time');
+    const editEndTimeInput = document.getElementById('edit_end_time');
+    const editAllDayCheckbox = document.getElementById('edit_all_day');
+
+    editStartTimeInput.addEventListener('change', function() {
+        if (this.value) {
+            if (!editAllDayCheckbox.checked) {
+                const startDate = new Date(this.value);
+                const endDate = new Date(startDate.getTime() + 30 * 60 * 1000);
+                
+                const pad = (n) => n.toString().padStart(2, '0');
+                const format = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 
+                               'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+                
+                editEndTimeInput.value = format(endDate);
+            } else {
+                const datePart = this.value.substring(0, 10);
+                this.value = datePart + 'T00:00';
+                editEndTimeInput.value = datePart + 'T23:59';
+            }
+        }
+    });
+
+    editAllDayCheckbox.addEventListener('change', function() {
+        if (this.checked) {
+            if (editStartTimeInput.value) {
+                const datePart = editStartTimeInput.value.substring(0, 10);
+                editStartTimeInput.value = datePart + 'T00:00';
+                editEndTimeInput.value = datePart + 'T23:59';
+            }
         }
     });
 });

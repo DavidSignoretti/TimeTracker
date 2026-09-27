@@ -80,9 +80,6 @@
                         <tr>
                             <td>
                                 <strong>{{ task.title }}</strong>
-                                {% if task.description %}
-                                <br><small class="text-muted">{{ task.description|truncate(50) }}</small>
-                                {% endif %}
                             </td>
                             <td>{{ task.client.name }}</td>
                             <td>

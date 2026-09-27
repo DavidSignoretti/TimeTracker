@@ -4,8 +4,13 @@
 
 {% block content %}
 <div class="row mb-4">
-    <div class="col-md-12">
+    <div class="col-md-6">
         <h1><i class="fas fa-edit"></i> Edit Time Entry</h1>
+    </div>
+    <div class="col-md-6 text-end">
+        <a href="{{ url_for('timer', resume_entry_id=entry.id) }}" class="btn btn-outline-success">
+            <i class="fas fa-stopwatch"></i> Reopen in Timer
+        </a>
     </div>
 </div>
 
@@ -46,12 +51,33 @@
                             <input type="date" class="form-control" id="date" name="date" value="{{ entry.date.strftime('%Y-%m-%d') }}" required>
                         </div>
                         <div class="col-md-4">
-                            <label for="time_in" class="form-label">Time In *</label>
-                            <input type="time" class="form-control" id="time_in" name="time_in" value="{{ entry.time_in.strftime('%H:%M') }}" required>
+                            <label for="time_in" class="form-label">Time In</label>
+                            <input type="time" class="form-control" id="time_in" name="time_in" value="{{ entry.time_in.strftime('%H:%M') }}">
                         </div>
                         <div class="col-md-4">
-                            <label for="time_out" class="form-label">Time Out *</label>
-                            <input type="time" class="form-control" id="time_out" name="time_out" value="{{ entry.time_out.strftime('%H:%M') }}" required>
+                            <label for="time_out" class="form-label">Time Out</label>
+                            <input type="time" class="form-control" id="time_out" name="time_out" value="{{ entry.time_out.strftime('%H:%M') }}">
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-12">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="manual_mode_switch" checked>
+                                <label class="form-check-label" for="manual_mode_switch">Enter total hours manually</label>
+                            </div>
+                            <input type="hidden" id="entry_mode" name="entry_mode" value="manual">
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-8">
+                            <label for="task_id" class="form-label">Select Task (optional)</label>
+                            <div class="input-group">
+                                <select class="form-select" id="task_id" name="task_id">
+                                    <option value="">Select a client first</option>
+                                </select>
+                            </div>
                         </div>
                     </div>
 
@@ -69,8 +95,8 @@
                         </div>
                         <div class="col-md-6">
                             <label for="total_hours" class="form-label">Total Hours</label>
-                            <input type="text" class="form-control" id="total_hours" value="{{ entry.total_hours }}" readonly>
-                            <small class="form-text text-muted">Will be calculated automatically</small>
+                            <input type="number" min="0" step="0.01" class="form-control" id="total_hours" name="manual_total_hours" value="{{ entry.total_hours }}">
+                            <small class="form-text text-muted" id="totalHoursHelp">Enter the total hours worked (e.g., 1.5 for 1 hour 30 minutes).</small>
                         </div>
                     </div>
 
@@ -102,10 +128,16 @@ document.addEventListener('DOMContentLoaded', function() {
     const timeOutInput = document.getElementById('time_out');
     const totalHoursInput = document.getElementById('total_hours');
     const totalAmountInput = document.getElementById('total_amount');
+    const entryModeInput = document.getElementById('entry_mode');
+    const manualModeSwitch = document.getElementById('manual_mode_switch');
+    const totalHoursHelp = document.getElementById('totalHoursHelp');
 
     // Elements for hourly rate selection
     const rateSelect = document.getElementById('rate_id');
     const currentRate = parseFloat(hourlyRateInput.value);
+    // Task selection elements
+    const taskSelect = document.getElementById('task_id');
+    const currentTaskId = '{{ entry.task_id or "" }}';
 
     // Update hourly rates dropdown when client changes
     clientSelect.addEventListener('change', function() {
@@ -114,6 +146,7 @@ document.addEventListener('DOMContentLoaded', function() {
             // No client selected
             rateSelect.innerHTML = '<option value="">Select a client first</option>';
             hourlyRateInput.value = '';
+            if (taskSelect) taskSelect.innerHTML = '<option value="">Select a client first</option>';
             calculateTotals();
             return;
         }
@@ -161,6 +194,11 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         }
 
+        // Load tasks for selected client
+        if (taskSelect) {
+            loadTasksForClient(selectedOption.value, currentTaskId);
+        }
+
         calculateTotals();
     });
 
@@ -176,7 +214,51 @@ document.addEventListener('DOMContentLoaded', function() {
         calculateTotals();
     });
 
-    // Trigger client change event on page load to populate rates
+    // Manual mode toggle
+    if (manualModeSwitch) {
+        manualModeSwitch.addEventListener('change', function() {
+            if (this.checked) {
+                entryModeInput.value = 'manual';
+                totalHoursInput.readOnly = false;
+                totalHoursHelp.textContent = 'Enter the total hours worked (e.g., 1.5 for 1 hour 30 minutes).';
+                // Make time fields optional visually
+                timeInInput.removeAttribute('required');
+                timeOutInput.removeAttribute('required');
+            } else {
+                entryModeInput.value = 'time';
+                totalHoursInput.readOnly = true;
+                totalHoursHelp.textContent = 'Will be calculated automatically';
+                // Require time fields again
+                timeInInput.setAttribute('required', 'required');
+                timeOutInput.setAttribute('required', 'required');
+                calculateTotals();
+            }
+        });
+    }
+
+    // When manual total hours changes, recalc amount
+    totalHoursInput.addEventListener('input', function() {
+        if (entryModeInput && entryModeInput.value === 'manual') {
+            calculateTotals();
+        }
+    });
+
+    // When task is selected, set the item/description
+    if (taskSelect) {
+        taskSelect.addEventListener('change', function() {
+            const opt = this.options[this.selectedIndex];
+            if (opt && opt.value) {
+                const title = opt.textContent;
+                const itemInput = document.getElementById('item');
+                if (itemInput && (!itemInput.value || itemInput.dataset.autofilled === 'true')) {
+                    itemInput.value = title;
+                    itemInput.dataset.autofilled = 'true';
+                }
+            }
+        });
+    }
+
+    // Trigger client change event on page load to populate rates and tasks
     if (clientSelect.value) {
         const event = new Event('change');
         clientSelect.dispatchEvent(event);
@@ -187,41 +269,80 @@ document.addEventListener('DOMContentLoaded', function() {
     timeOutInput.addEventListener('change', calculateTotals);
 
     function calculateTotals() {
-        if (!timeInInput.value || !timeOutInput.value) {
-            totalHoursInput.value = '';
-            totalAmountInput.value = '';
-            return;
+        let totalHoursVal = '';
+        if (entryModeInput && entryModeInput.value === 'manual') {
+            totalHoursVal = totalHoursInput.value ? parseFloat(totalHoursInput.value) : '';
+        } else {
+            if (!timeInInput.value || !timeOutInput.value) {
+                totalHoursInput.value = '';
+                totalAmountInput.value = '';
+                return;
+            }
+
+            // Parse times
+            const timeIn = timeInInput.value.split(':');
+            const timeOut = timeOutInput.value.split(':');
+
+            let hours = parseInt(timeOut[0]) - parseInt(timeIn[0]);
+            let minutes = parseInt(timeOut[1]) - parseInt(timeIn[1]);
+
+            // Handle overnight shifts
+            if (hours < 0) {
+                hours += 24;
+            }
+
+            // Adjust for minutes
+            if (minutes < 0) {
+                hours -= 1;
+                minutes += 60;
+            }
+
+            // Calculate total hours with decimal
+            const totalHours = hours + (minutes / 60);
+            totalHoursVal = totalHours;
+            totalHoursInput.value = totalHours.toFixed(2);
         }
-
-        // Parse times
-        const timeIn = timeInInput.value.split(':');
-        const timeOut = timeOutInput.value.split(':');
-
-        let hours = parseInt(timeOut[0]) - parseInt(timeIn[0]);
-        let minutes = parseInt(timeOut[1]) - parseInt(timeIn[1]);
-
-        // Handle overnight shifts
-        if (hours < 0) {
-            hours += 24;
-        }
-
-        // Adjust for minutes
-        if (minutes < 0) {
-            hours -= 1;
-            minutes += 60;
-        }
-
-        // Calculate total hours with decimal
-        const totalHours = hours + (minutes / 60);
-        totalHoursInput.value = totalHours.toFixed(2);
 
         // Calculate amount if hourly rate is set
-        if (hourlyRateInput.value) {
+        if (hourlyRateInput.value && totalHoursVal !== '') {
             const rate = parseFloat(hourlyRateInput.value);
-            const amount = totalHours * rate;
+            const amount = parseFloat(totalHoursVal) * rate;
             totalAmountInput.value = '$' + amount.toFixed(2);
         } else {
             totalAmountInput.value = '';
+        }
+    }
+
+    async function loadTasksForClient(clientId, selectedTaskId = '') {
+        if (!taskSelect) return;
+        taskSelect.innerHTML = '<option value="">Loading tasks...</option>';
+        try {
+            const res = await fetch(`${window.location.origin}/clients/${clientId}/tasks`);
+            if (!res.ok) throw new Error('Failed to load tasks');
+            const data = await res.json();
+            taskSelect.innerHTML = '';
+            if (!data || data.length === 0) {
+                const opt = document.createElement('option');
+                opt.value = '';
+                opt.textContent = 'No tasks found for this client';
+                taskSelect.appendChild(opt);
+            } else {
+                const placeholder = document.createElement('option');
+                placeholder.value = '';
+                placeholder.textContent = 'Select a task (optional)';
+                taskSelect.appendChild(placeholder);
+                data.forEach(t => {
+                    const opt = document.createElement('option');
+                    opt.value = t.id;
+                    opt.textContent = t.title;
+                    taskSelect.appendChild(opt);
+                });
+                if (selectedTaskId) {
+                    taskSelect.value = String(selectedTaskId);
+                }
+            }
+        } catch (e) {
+            taskSelect.innerHTML = '<option value="">Error loading tasks</option>';
         }
     }
 });

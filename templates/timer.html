@@ -4,13 +4,8 @@
 
 {% block content %}
 <div class="row mb-4">
-    <div class="col-md-6">
+    <div class="col-md-12">
         <h1><i class="fas fa-stopwatch"></i> Time Tracker</h1>
-    </div>
-    <div class="col-md-6 text-end">
-        <a href="{{ url_for('time_entries') }}" class="btn btn-secondary">
-            <i class="fas fa-list"></i> View All Time Entries
-        </a>
     </div>
 </div>
 
@@ -22,6 +17,7 @@
             </div>
             <div class="card-body">
                 <form id="timerForm" method="post" action="{{ url_for('save_timer') }}">
+                    <input type="hidden" id="entry_id" name="entry_id" value="{{ entry.id if entry else '' }}">
                     <div class="row mb-3">
                         <div class="col-md-6">
                             <label for="client_id" class="form-label">Client *</label>
@@ -32,7 +28,8 @@
                                             data-default-rate="{{ client.get_default_rate() }}"
                                             data-rates='{{ client.hourly_rates|map(attribute="rate")|list|tojson }}'
                                             data-rate-names='{{ client.hourly_rates|map(attribute="name")|list|tojson }}'
-                                            data-rate-ids='{{ client.hourly_rates|map(attribute="id")|list|tojson }}'>
+                                            data-rate-ids='{{ client.hourly_rates|map(attribute="id")|list|tojson }}'
+                                            {% if (entry and entry.client_id == client.id) or (selected_client_id and selected_client_id == client.id) %}selected{% endif %}>
                                         {{ client.name }}
                                     </option>
                                 {% endfor %}
@@ -43,7 +40,7 @@
                             <select class="form-select" id="rate_id" name="rate_id" required>
                                 <option value="">Select a client first</option>
                             </select>
-                            <input type="hidden" id="hourly_rate" name="hourly_rate">
+                            <input type="hidden" id="hourly_rate" name="hourly_rate" value="{{ entry.hourly_rate if entry else '' }}">
                         </div>
                     </div>
 
@@ -51,30 +48,30 @@
                         <div class="col-md-12">
                             <label for="item" class="form-label">Item/Task Description *</label>
                             <div class="input-group">
-                                <input type="text" class="form-control" id="item" name="item" value="{{ item or '' }}" required>
+                                <input type="text" class="form-control" id="item" name="item" value="{{ entry.item if entry else (item or '') }}" required>
                                 <button class="btn btn-outline-secondary" type="button" data-bs-toggle="modal" data-bs-target="#taskSelectorModal">
                                     <i class="fas fa-tasks"></i> Select Task
                                 </button>
                             </div>
-                            <input type="hidden" id="task_id" name="task_id" value="{{ task_id or '' }}">
+                            <input type="hidden" id="task_id" name="task_id" value="{{ entry.task_id if entry else (task_id or '') }}">
                         </div>
                     </div>
 
                     <div class="row mb-3">
                         <div class="col-md-6">
                             <label for="location" class="form-label">Location</label>
-                            <input type="text" class="form-control" id="location" name="location">
+                            <input type="text" class="form-control" id="location" name="location" value="{{ entry.location if entry and entry.location else '' }}">
                         </div>
                         <div class="col-md-6">
                             <label for="date" class="form-label">Date *</label>
-                            <input type="date" class="form-control" id="date" name="date" value="{{ today.strftime('%Y-%m-%d') }}" required>
+                            <input type="date" class="form-control" id="date" name="date" value="{{ entry.date.strftime('%Y-%m-%d') if entry and entry.date else today.strftime('%Y-%m-%d') }}" required>
                         </div>
                     </div>
 
                     <!-- Hidden fields for time data -->
-                    <input type="hidden" id="time_in" name="time_in">
-                    <input type="hidden" id="time_out" name="time_out">
-                    <input type="hidden" id="total_hours" name="total_hours">
+                    <input type="hidden" id="time_in" name="time_in" value="{{ entry.time_in.strftime('%H:%M') if entry and entry.time_in else '' }}">
+                    <input type="hidden" id="time_out" name="time_out" value="{{ entry.time_out.strftime('%H:%M') if entry and entry.time_out else '' }}">
+                    <input type="hidden" id="total_hours" name="total_hours" value="{{ entry.total_hours if entry else '' }}">
 
                     <div class="row mb-4">
                         <div class="col-md-12">
@@ -345,7 +342,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Update hourly rate when rate selection changes
     rateSelect.addEventListener('change', function() {
         const selectedOption = this.options[this.selectedIndex];
-        if (!selectedOption.value) {
+        if (!selectedOption || !selectedOption.value) {
             hourlyRateInput.value = '';
             billingRateEl.textContent = '0.00';
         } else {
@@ -356,6 +353,47 @@ document.addEventListener('DOMContentLoaded', function() {
         updateBillingAmount();
     });
 
+    // Trigger client change event on page load if client is preselected
+    if (clientSelect.value) {
+        const event = new Event('change');
+        clientSelect.dispatchEvent(event);
+        
+        // If hourlyRateInput already has a value, try to match it in rateSelect
+        const existingRate = parseFloat(hourlyRateInput.value);
+        if (!isNaN(existingRate) && existingRate > 0) {
+            for (let i = 0; i < rateSelect.options.length; i++) {
+                if (parseFloat(rateSelect.options[i].getAttribute('data-rate')) === existingRate) {
+                    rateSelect.selectedIndex = i;
+                    billingRateEl.textContent = existingRate.toFixed(2);
+                    break;
+                }
+            }
+        }
+    }
+
+    // Check if resuming an entry with existing hours
+    const initialHours = parseFloat(totalHoursInput.value);
+    if (!isNaN(initialHours) && initialHours > 0) {
+        elapsedTime = Math.round(initialHours * 3600000);
+        const hours = Math.floor(elapsedTime / 3600000);
+        const minutes = Math.floor((elapsedTime % 3600000) / 60000);
+        const seconds = Math.floor((elapsedTime % 60000) / 1000);
+
+        timerDisplay.textContent = 
+            (hours < 10 ? '0' + hours : hours) + ':' +
+            (minutes < 10 ? '0' + minutes : minutes) + ':' +
+            (seconds < 10 ? '0' + seconds : seconds);
+
+        timeElapsedEl.textContent = formatElapsedTime(Math.floor(elapsedTime / 1000));
+        billingHoursEl.textContent = initialHours.toFixed(2);
+        updateBillingAmount();
+        saveBtn.disabled = false;
+        startBtn.innerHTML = '<i class="fas fa-play"></i> Resume';
+        if (timeInInput.value) {
+            timeStartedEl.textContent = timeInInput.value;
+        }
+    }
+
     // Start timer
     startBtn.addEventListener('click', function() {
         // Validate that a client and task are selected
@@ -364,14 +402,14 @@ document.addEventListener('DOMContentLoaded', function() {
             return;
         }
 
-        if (!timerRunning && !timerPaused) {
-            // First start
-            startTime = new Date();
+        startTime = new Date();
+        currentTime = startTime;
+
+        if (!timeInInput.value) {
             timeStartedEl.textContent = startTime.toLocaleTimeString();
             timeInInput.value = formatTimeHHMM(startTime);
-        } else if (timerPaused) {
-            // Resuming from pause
-            elapsedTime += (new Date() - currentTime);
+        } else if (timeStartedEl.textContent === 'Not started') {
+            timeStartedEl.textContent = timeInInput.value;
         }
 
         timerRunning = true;
@@ -388,14 +426,25 @@ document.addEventListener('DOMContentLoaded', function() {
     pauseBtn.addEventListener('click', function() {
         if (timerRunning) {
             clearInterval(timerInterval);
+            currentTime = new Date();
+            elapsedTime += (currentTime - startTime);
             timerRunning = false;
             timerPaused = true;
-            currentTime = new Date();
             pauseCount++;
             timePausedEl.textContent = pauseCount + (pauseCount === 1 ? ' time' : ' times');
 
+            // Update time_out and total_hours so user can save current paused status
+            timeOutInput.value = formatTimeHHMM(currentTime);
+            const hours = (elapsedTime / 3600000).toFixed(2);
+            totalHoursInput.value = hours;
+            billingHoursEl.textContent = hours;
+            updateBillingAmount();
+
             startBtn.disabled = false;
+            startBtn.innerHTML = '<i class="fas fa-play"></i> Resume';
             pauseBtn.disabled = true;
+            stopBtn.disabled = false;
+            saveBtn.disabled = false;
         }
     });
 
@@ -416,6 +465,7 @@ document.addEventListener('DOMContentLoaded', function() {
             timerPaused = false;
 
             startBtn.disabled = false;
+            startBtn.innerHTML = '<i class="fas fa-play"></i> Start';
             pauseBtn.disabled = true;
             stopBtn.disabled = true;
             saveBtn.disabled = false;
@@ -449,6 +499,8 @@ document.addEventListener('DOMContentLoaded', function() {
         // Update billing hours (continuously while timer is running)
         const currentHours = (totalElapsed / 3600000).toFixed(2);
         billingHoursEl.textContent = currentHours;
+        totalHoursInput.value = currentHours;
+        timeOutInput.value = formatTimeHHMM(currentTime);
         updateBillingAmount();
     }
 

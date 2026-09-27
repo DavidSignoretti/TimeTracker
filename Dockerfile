@@ -13,7 +13,13 @@ RUN pip install --no-cache-dir -r /app/requirements.txt
 # Copy the application code into the container
 COPY . /app
 
-# Expose the port that your Flask app will run on (default is 5000)
+# Ensure instance directory exists for persistent SQLite database storage
+RUN mkdir -p /app/instance
+
+# Volume for SQLite database persistence
+VOLUME ["/app/instance"]
+
+# Expose the port that your Flask app will run on (default is 5001)
 EXPOSE 5001
 
 # Command to run the Flask application using gunicorn

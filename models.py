@@ -1,3 +1,4 @@
+import uuid
 from app import db
 from datetime import datetime, timedelta
 from enum import Enum
@@ -16,8 +17,8 @@ class QuoteStatus(Enum):
     REJECTED = "rejected"
 
 class HourlyRate(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
-    client_id = db.Column(db.Integer, db.ForeignKey('client.id'), nullable=False)
+    id = db.Column(db.String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    client_id = db.Column(db.String(36), db.ForeignKey('client.id'), nullable=False)
     name = db.Column(db.String(100), nullable=False)  # Name/description of the rate
     rate = db.Column(db.Float, nullable=False)
     is_default = db.Column(db.Boolean, default=False)
@@ -28,7 +29,7 @@ class HourlyRate(db.Model):
         return f'<HourlyRate {self.name}: ${self.rate} for client {self.client_id}>'
 
 class Client(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
+    id = db.Column(db.String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     name = db.Column(db.String(100), nullable=False)
     address = db.Column(db.Text, nullable=True)
     city = db.Column(db.String(50), nullable=True)
@@ -58,18 +59,18 @@ class Client(db.Model):
 
 
 class TimeEntry(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
-    client_id = db.Column(db.Integer, db.ForeignKey('client.id'), nullable=False)
+    id = db.Column(db.String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    client_id = db.Column(db.String(36), db.ForeignKey('client.id'), nullable=False)
     location = db.Column(db.String(100), nullable=True)
     item = db.Column(db.String(100), nullable=False)  # Task or service provided
-    task_id = db.Column(db.Integer, db.ForeignKey('task.id'), nullable=True)  # Link to a task if applicable
+    task_id = db.Column(db.String(36), db.ForeignKey('task.id'), nullable=True)  # Link to a task if applicable
     date = db.Column(db.Date, nullable=False)
     time_in = db.Column(db.Time, nullable=False)
     time_out = db.Column(db.Time, nullable=False)
     total_hours = db.Column(db.Float, nullable=False)  # Stored for quick access
     hourly_rate = db.Column(db.Float, nullable=False)  # Store the rate at the time of entry
-    invoice_id = db.Column(db.Integer, db.ForeignKey('invoice.id'), nullable=True)
-    quote_id = db.Column(db.Integer, db.ForeignKey('quote.id'), nullable=True)  # Link to a quote if applicable
+    invoice_id = db.Column(db.String(36), db.ForeignKey('invoice.id'), nullable=True)
+    quote_id = db.Column(db.String(36), db.ForeignKey('quote.id'), nullable=True)  # Link to a quote if applicable
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
@@ -78,9 +79,9 @@ class TimeEntry(db.Model):
 
 
 class Invoice(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
+    id = db.Column(db.String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     invoice_number = db.Column(db.String(20), nullable=False, unique=True)
-    client_id = db.Column(db.Integer, db.ForeignKey('client.id'), nullable=False)
+    client_id = db.Column(db.String(36), db.ForeignKey('client.id'), nullable=False)
     date_issued = db.Column(db.Date, nullable=False, default=datetime.utcnow().date)
     date_due = db.Column(db.Date, nullable=True)
     subtotal = db.Column(db.Float, nullable=False, default=0.0)
@@ -98,10 +99,10 @@ class Invoice(db.Model):
 
 
 class Task(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
+    id = db.Column(db.String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     title = db.Column(db.String(200), nullable=False)
     description = db.Column(db.Text, nullable=True)
-    client_id = db.Column(db.Integer, db.ForeignKey('client.id'), nullable=False)
+    client_id = db.Column(db.String(36), db.ForeignKey('client.id'), nullable=False)
     status = db.Column(db.String(20), nullable=False, default=TaskStatus.TODO.value)
     priority = db.Column(db.Integer, nullable=False, default=0)  # 0=low, 1=medium, 2=high
     due_date = db.Column(db.Date, nullable=True)
@@ -118,9 +119,9 @@ class Task(db.Model):
 
 
 class Quote(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
+    id = db.Column(db.String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     quote_number = db.Column(db.String(20), nullable=False, unique=True)
-    client_id = db.Column(db.Integer, db.ForeignKey('client.id'), nullable=False)
+    client_id = db.Column(db.String(36), db.ForeignKey('client.id'), nullable=False)
     date_issued = db.Column(db.Date, nullable=False, default=datetime.utcnow().date)
     date_valid_until = db.Column(db.Date, nullable=True)
     subtotal = db.Column(db.Float, nullable=False, default=0.0)
@@ -129,7 +130,7 @@ class Quote(db.Model):
     total = db.Column(db.Float, nullable=False, default=0.0)
     status = db.Column(db.String(20), nullable=False, default=QuoteStatus.PENDING.value)
     notes = db.Column(db.Text, nullable=True)
-    invoice_id = db.Column(db.Integer, db.ForeignKey('invoice.id'), nullable=True)  # Link to invoice if converted
+    invoice_id = db.Column(db.String(36), db.ForeignKey('invoice.id'), nullable=True)  # Link to invoice if converted
     time_entries = db.relationship('TimeEntry', backref='quote', lazy=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
@@ -146,9 +147,24 @@ class Quote(db.Model):
         """Convert this quote to an invoice"""
         from app import db
         
+        # Determine next invoice number
+        company = CompanySettings.query.first()
+        starting_num = company.starting_invoice_number if company and company.starting_invoice_number else 1000
+        all_invoices = Invoice.query.all()
+        max_num = starting_num - 1
+        for inv in all_invoices:
+            try:
+                num = int(inv.invoice_number.split('-')[-1])
+                if num > max_num:
+                    max_num = num
+            except (ValueError, IndexError):
+                pass
+        next_num = max(starting_num, max_num + 1)
+        invoice_number = f"INV-{next_num}"
+        
         # Create a new invoice based on this quote
         invoice = Invoice(
-            invoice_number=self.quote_number.replace('QUO-', 'INV-'),
+            invoice_number=invoice_number,
             client_id=self.client_id,
             date_issued=datetime.utcnow().date(),
             date_due=datetime.utcnow().date() + timedelta(days=30),
@@ -176,7 +192,7 @@ class Quote(db.Model):
 
 
 class CompanySettings(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
+    id = db.Column(db.String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     company_name = db.Column(db.String(100), nullable=False)
     address = db.Column(db.Text, nullable=True)
     city = db.Column(db.String(50), nullable=True)
@@ -184,9 +200,14 @@ class CompanySettings(db.Model):
     postal_code = db.Column(db.String(20), nullable=True)
     phone = db.Column(db.String(20), nullable=True)
     email = db.Column(db.String(100), nullable=True)
+    etransfer_email = db.Column(db.String(100), nullable=True)
     website = db.Column(db.String(100), nullable=True)
     tax_number = db.Column(db.String(50), nullable=True)  # For HST/GST number
     default_hst_rate = db.Column(db.Float, nullable=False, default=0.13)
+    starting_invoice_number = db.Column(db.Integer, nullable=False, default=1000)
+    starting_quote_number = db.Column(db.Integer, nullable=False, default=1000)
+    theme = db.Column(db.String(20), nullable=False, default='nord')  # Theme: nord, dracula
+    logo_filename = db.Column(db.String(255), nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
@@ -194,14 +215,14 @@ class CompanySettings(db.Model):
         return f'<CompanySettings {self.company_name}>'
 
 class CalendarEvent(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
+    id = db.Column(db.String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     title = db.Column(db.String(200), nullable=False)
     location = db.Column(db.String(200), nullable=True)
     all_day = db.Column(db.Boolean, default=False)
     start_time = db.Column(db.DateTime, nullable=False)
     end_time = db.Column(db.DateTime, nullable=False)
-    client_id = db.Column(db.Integer, db.ForeignKey('client.id'), nullable=False)
-    task_id = db.Column(db.Integer, db.ForeignKey('task.id'), nullable=True)
+    client_id = db.Column(db.String(36), db.ForeignKey('client.id'), nullable=False)
+    task_id = db.Column(db.String(36), db.ForeignKey('task.id'), nullable=True)
     is_billable = db.Column(db.Boolean, default=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

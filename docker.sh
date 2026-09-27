@@ -1,13 +1,18 @@
+# Ensure local instance directory exists for database persistence
+mkdir -p instance
+
 # Build the image
-docker build -t xstrat-qu-tracker .
+docker build -t xstrat-pd-tracker .
 
-docker-compose down -v
+# Stop and remove existing container if it exists
+docker stop xstrat-pd-tracker 2>/dev/null || true
+docker rm xstrat-pd-tracker 2>/dev/null || true
 
-# Run the container using the command from docker.txt
-docker run -d --name xstrat-qu-tracker \
--p 5001:5001 \
--v sqlite_data:/app/instance \
--e FLASK_APP=main.py \
--e FLASK_ENV=production \
---restart unless-stopped \
-xstrat-qu-tracker
+# Run the container
+docker run -d --name xstrat-pd-tracker \
+  -p 5001:5001 \
+  -v "$(pwd)/instance":/app/instance \
+  -e FLASK_APP=main.py \
+  -e FLASK_ENV=production \
+  --restart unless-stopped \
+  xstrat-pd-tracker

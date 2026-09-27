@@ -182,7 +182,7 @@ def fix_schema(db_path):
             for column_name in missing_columns:
                 column_info = expected_columns[column_name]
                 column_type = column_info['type']
-                nullable = "" if column_info['nullable'] else "NOT NULL"
+                nullable = "NOT NULL" if column_info['nullable'] else ""
                 
                 print(f"Adding missing column '{column_name}' to table '{table_name}'")
                 try:

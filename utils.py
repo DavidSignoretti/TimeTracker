@@ -21,6 +21,17 @@ def calculate_hours(time_in, time_out):
     
     return round(total_hours, 2)
 
+def get_company_logo_path(company):
+    """Find the logo file path for the given company or fallback to default logo"""
+    if company and getattr(company, 'logo_filename', None):
+        custom_logo = os.path.join('static', 'images', 'company_logos', company.logo_filename)
+        if os.path.exists(custom_logo):
+            return custom_logo
+    default_logo = os.path.join('static', 'images', 'logo.png')
+    if os.path.exists(default_logo):
+        return default_logo
+    return None
+
 def generate_invoice_pdf(invoice, company):
     """Generate a PDF invoice"""
     buffer = io.BytesIO()
@@ -39,15 +50,26 @@ def generate_invoice_pdf(invoice, company):
         parent=styles['Normal'],
         alignment=2  # right alignment
     ))
+    styles.add(ParagraphStyle(
+        name='RightHeading2',
+        parent=styles['Heading2'],
+        alignment=2  # right alignment
+    ))
     
     elements = []
     
     # Add company logo and name
-    logo_path = os.path.join('static', 'images', 'logo.png')
-    if os.path.exists(logo_path):
-        logo = Image(logo_path, width=2*inch, height=0.5*inch)
-        elements.append(logo)
-        elements.append(Spacer(1, 0.1*inch))
+    logo_path = get_company_logo_path(company)
+    if logo_path and os.path.exists(logo_path):
+        try:
+            from PIL import Image as PILImage
+            with PILImage.open(logo_path) as img:
+                img.verify()
+            logo = Image(logo_path, width=2*inch, height=0.5*inch)
+            elements.append(logo)
+            elements.append(Spacer(1, 0.1*inch))
+        except Exception:
+            pass
     
     elements.append(Paragraph(f"<b>{company.company_name}</b>", styles['Heading1']))
     elements.append(Spacer(1, 0.1*inch))
@@ -70,7 +92,11 @@ def generate_invoice_pdf(invoice, company):
     for line in company_address:
         elements.append(Paragraph(line, styles['Normal']))
     
-    elements.append(Spacer(1, 0.3*inch))
+    if getattr(company, 'etransfer_email', None):
+        elements.append(Spacer(1, 0.1*inch))
+        elements.append(Paragraph(f"Email Transfers to <b>{company.etransfer_email}</b>", styles['Normal']))
+    
+    elements.append(Spacer(1, 0.2*inch))
     
     # Invoice details
     elements.append(Paragraph("<b>INVOICE</b>", styles['Heading2']))
@@ -79,13 +105,12 @@ def generate_invoice_pdf(invoice, company):
     invoice_data = [
         ["Invoice Number:", invoice.invoice_number],
         ["Date Issued:", invoice.date_issued.strftime("%B %d, %Y")],
-        ["Date Due:", invoice.date_due.strftime("%B %d, %Y")],
+        ["Date Due:", invoice.date_due.strftime("%B %d, %Y") if invoice.date_due else "-"],
     ]
     
-    invoice_table = Table(invoice_data, colWidths=[2*inch, 4*inch])
+    invoice_table = Table(invoice_data, colWidths=[1.5*inch, 4*inch], hAlign='LEFT')
     invoice_table.setStyle(TableStyle([
-        ('ALIGN', (0, 0), (0, -1), 'RIGHT'),
-        ('ALIGN', (1, 0), (1, -1), 'LEFT'),
+        ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
         ('FONTNAME', (0, 0), (0, -1), 'Helvetica-Bold'),
         ('FONTNAME', (1, 0), (1, -1), 'Helvetica'),
     ]))
@@ -203,11 +228,17 @@ def generate_quote_pdf(quote, company):
     elements = []
     
     # Add company logo and name
-    logo_path = os.path.join('static', 'images', 'logo.png')
-    if os.path.exists(logo_path):
-        logo = Image(logo_path, width=2*inch, height=0.5*inch)
-        elements.append(logo)
-        elements.append(Spacer(1, 0.1*inch))
+    logo_path = get_company_logo_path(company)
+    if logo_path and os.path.exists(logo_path):
+        try:
+            from PIL import Image as PILImage
+            with PILImage.open(logo_path) as img:
+                img.verify()
+            logo = Image(logo_path, width=2*inch, height=0.5*inch)
+            elements.append(logo)
+            elements.append(Spacer(1, 0.1*inch))
+        except Exception:
+            pass
     
     elements.append(Paragraph(f"<b>{company.company_name}</b>", styles['Heading1']))
     elements.append(Spacer(1, 0.1*inch))
@@ -281,14 +312,13 @@ def generate_quote_pdf(quote, company):
     
     # Table header
     time_data = [
-        ["Date", "Description", "Location", "Hours", "Rate", "Amount"]
+        ["Description", "Location", "Hours", "Rate", "Amount"]
     ]
     
     # Table rows for each time entry
     for entry in quote.time_entries:
         amount = entry.total_hours * entry.hourly_rate
         time_data.append([
-            entry.date.strftime("%Y-%m-%d"),
             entry.item,
             entry.location or "",
             f"{entry.total_hours:.2f}",
@@ -297,22 +327,22 @@ def generate_quote_pdf(quote, company):
         ])
     
     # Add subtotal, tax and total rows
-    time_data.append(["", "", "", "", "Subtotal:", f"${quote.subtotal:.2f}"])
-    time_data.append(["", "", "", "", f"HST ({quote.hst_rate*100:.0f}%):", f"${quote.hst_amount:.2f}"])
-    time_data.append(["", "", "", "", "Total:", f"${quote.total:.2f}"])
+    time_data.append(["", "", "", "Subtotal:", f"${quote.subtotal:.2f}"])
+    time_data.append(["", "", "", f"HST ({quote.hst_rate*100:.0f}%):", f"${quote.hst_amount:.2f}"])
+    time_data.append(["", "", "", "Total:", f"${quote.total:.2f}"])
     
     # Adjust column widths for time entries table
-    col_widths = [1*inch, 2*inch, 1.5*inch, 0.75*inch, 0.75*inch, 1*inch]
+    col_widths = [2.5*inch, 2*inch, 0.75*inch, 0.75*inch, 1*inch]
     time_table = Table(time_data, colWidths=col_widths)
     
     # Style the table
     style = TableStyle([
         ('ALIGN', (0, 0), (-1, 0), 'CENTER'),  # Header alignment
         ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),  # Header font
-        ('ALIGN', (3, 1), (5, -1), 'RIGHT'),  # Right align numbers
+        ('ALIGN', (2, 1), (4, -1), 'RIGHT'),  # Right align numbers
         ('LINEBELOW', (0, 0), (-1, 0), 1, colors.black),  # Header underline
         ('LINEABOVE', (0, -3), (-1, -3), 1, colors.black),  # Line above subtotal
-        ('FONTNAME', (4, -3), (4, -1), 'Helvetica-Bold'),  # Bold for "Subtotal", "HST", and "Total"
+        ('FONTNAME', (3, -3), (3, -1), 'Helvetica-Bold'),  # Bold for "Subtotal", "HST", and "Total"
     ])
     
     # Add a thicker line above the total row

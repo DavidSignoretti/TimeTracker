@@ -19,7 +19,7 @@ app.secret_key = os.environ.get("SESSION_SECRET", "default_secret_key_for_develo
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1) # needed for url_for to generate with https
 
 # configure the database, relative to the app instance folder
-app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///timetracker.db"
+app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get("DATABASE_URL", "sqlite:///timetracker.db")
 app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
     "pool_pre_ping": True,
 }
@@ -33,3 +33,22 @@ with app.app_context():
     import models  # noqa: F401
 
     db.create_all()
+
+# Context processor to make theme and current company available globally
+@app.context_processor
+def inject_theme():
+    from flask import session
+    from models import CompanySettings
+    # Expire all cached objects to ensure fresh data from database
+    db.session.expire_all()
+    company_id = session.get('company_id')
+    company = None
+    if company_id:
+        company = CompanySettings.query.get(company_id)
+    if not company:
+        company = CompanySettings.query.first()
+    theme = company.theme if company and company.theme else 'nord'
+    return {
+        'current_company': company,
+        'current_theme': theme
+    }

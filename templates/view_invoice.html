@@ -36,7 +36,11 @@
         <div class="row">
             <div class="col-md-6">
                 <div class="d-flex align-items-center mb-2">
-                    <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Xstrat Logo" height="40" class="me-2">
+                    {% if company.logo_filename %}
+                        <img src="{{ url_for('static', filename='images/company_logos/' + company.logo_filename) }}" alt="Company Logo" height="40" class="me-2">
+                    {% else %}
+                        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Company Logo" height="40" class="me-2">
+                    {% endif %}
                     <h3 class="mb-0">{{ company.company_name }}</h3>
                 </div>
                 {% if company.address %}
@@ -50,6 +54,9 @@
                 {% endif %}
                 {% if company.email %}
                     <p>Email: {{ company.email }}</p>
+                {% endif %}
+                {% if company.etransfer_email %}
+                    <p>Email Transfers to <strong>{{ company.etransfer_email }}</strong></p>
                 {% endif %}
                 {% if company.tax_number %}
                     <p>HST #: {{ company.tax_number }}</p>

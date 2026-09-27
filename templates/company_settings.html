@@ -14,7 +14,7 @@
     <div class="col-md-12">
         <div class="card">
             <div class="card-body">
-                <form method="post" action="{{ url_for('company_settings') }}">
+                <form method="post" action="{{ url_for('company_settings', company_id=company.id) if company and company.id else url_for('company_settings') }}" enctype="multipart/form-data">
                     <div class="row mb-3">
                         <div class="col-md-6">
                             <label for="company_name" class="form-label">Company Name *</label>
@@ -54,25 +54,83 @@
                             <input type="email" class="form-control" id="email" name="email" value="{{ company.email or '' }}">
                         </div>
                         <div class="col-md-6">
-                            <label for="phone" class="form-label">Phone</label>
-                            <input type="tel" class="form-control" id="phone" name="phone" value="{{ company.phone or '' }}">
+                            <label for="etransfer_email" class="form-label">Email for e-Transfers</label>
+                            <input type="email" class="form-control" id="etransfer_email" name="etransfer_email" value="{{ company.etransfer_email or '' }}" placeholder="etransfers@company.com">
                         </div>
                     </div>
                     
                     <div class="row mb-3">
                         <div class="col-md-6">
+                            <label for="phone" class="form-label">Phone</label>
+                            <input type="tel" class="form-control" id="phone" name="phone" value="{{ company.phone or '' }}">
+                        </div>
+                        <div class="col-md-6">
                             <label for="website" class="form-label">Website</label>
                             <input type="url" class="form-control" id="website" name="website" value="{{ company.website or '' }}">
                         </div>
+                    </div>
+                    
+                    <div class="row mb-3">
                         <div class="col-md-6">
                             <label for="default_hst_rate" class="form-label">Default HST Rate (%) *</label>
                             <input type="number" min="0" max="100" step="0.01" class="form-control" id="default_hst_rate" name="default_hst_rate" value="{{ company.default_hst_rate * 100 }}" required>
                             <small class="form-text text-muted">Enter as percentage (e.g., 13 for 13%)</small>
                         </div>
                     </div>
+
+                    <hr class="my-4">
+                    <h5><i class="fas fa-file-invoice"></i> Quote & Invoice Numbering</h5>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="starting_invoice_number" class="form-label">Starting Invoice Number</label>
+                            <input type="number" min="1000" class="form-control" id="starting_invoice_number" name="starting_invoice_number" value="{{ company.starting_invoice_number or 1000 }}" required>
+                            <small class="form-text text-muted">Minimum 1000 and cannot be less than previous invoice numbers.</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="starting_quote_number" class="form-label">Starting Quote Number</label>
+                            <input type="number" min="1000" class="form-control" id="starting_quote_number" name="starting_quote_number" value="{{ company.starting_quote_number or 1000 }}" required>
+                            <small class="form-text text-muted">Minimum 1000 and cannot be less than previous quote numbers.</small>
+                        </div>
+                    </div>
+
+                    <hr class="my-4">
+                    <h5><i class="fas fa-image"></i> Company Logo</h5>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="logo" class="form-label">Upload New Logo</label>
+                            <input type="file" class="form-control" id="logo" name="logo" accept="image/png, image/jpeg, image/gif, image/webp">
+                            <small class="form-text text-muted">Recommended: PNG image format.</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Current Logo Preview</label>
+                            <div class="p-2 border rounded bg-dark text-center">
+                                {% if company.logo_filename %}
+                                    <img src="{{ url_for('static', filename='images/company_logos/' + company.logo_filename) }}?t={{ company.updated_at.timestamp() if company.updated_at else 1 }}" alt="Company Logo" style="max-height: 50px; max-width: 100%; object-fit: contain;">
+                                {% else %}
+                                    <img src="{{ url_for('static', filename='images/logo.png') }}?t={{ company.updated_at.timestamp() if company.updated_at else 1 }}" alt="Company Logo" style="max-height: 50px; max-width: 100%; object-fit: contain;">
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr class="my-4">
+                    <h5><i class="fas fa-palette"></i> Appearance</h5>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="theme" class="form-label">Theme</label>
+                            <select class="form-select" id="theme" name="theme">
+                                <option value="nord" {{ 'selected' if company.theme == 'nord' or not company.theme else '' }}>Nord</option>
+                                <option value="dracula" {{ 'selected' if company.theme == 'dracula' else '' }}>Dracula</option>
+                            </select>
+                            <small class="form-text text-muted">Choose your preferred color theme</small>
+                        </div>
+                    </div>
                     
                     <div class="text-end">
-                        <a href="{{ url_for('index') }}" class="btn btn-secondary">Cancel</a>
+                        <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">Cancel</a>
                         <button type="submit" class="btn btn-primary">Save Settings</button>
                     </div>
                 </form>
