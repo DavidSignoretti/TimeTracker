@@ -61,6 +61,11 @@
                             <a href="{{ url_for('download_invoice', invoice_id=invoice.id) }}" class="btn btn-sm btn-outline-info" title="Download PDF">
                                 <i class="fas fa-download"></i>
                             </a>
+                            {% if invoice.status != 'paid' %}
+                                <a href="{{ url_for('edit_invoice', invoice_id=invoice.id) }}" class="btn btn-sm btn-outline-secondary" title="Edit Invoice">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                            {% endif %}
                             <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteInvoiceModal{{ invoice.id }}" title="Delete">
                                 <i class="fas fa-trash"></i>
                             </button>

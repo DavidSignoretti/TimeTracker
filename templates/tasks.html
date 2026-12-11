@@ -50,6 +50,13 @@
                             <option value="2" {% if priority == 2 %}selected{% endif %}>High</option>
                         </select>
                     </div>
+                    <div class="col-md-3">
+                        <label for="projectFilter" class="form-label">Project</label>
+                        <select class="form-select" id="projectFilter" name="project_id">
+                            <option value="">All Projects</option>
+                            {% for project in projects %}<option value="{{ project.id }}" {% if selected_project_id == project.id %}selected{% endif %}>{{ project.name or '(Unnamed project)' }}</option>{% endfor %}
+                        </select>
+                    </div>
                     <div class="col-md-3 d-flex align-items-end">
                         <button type="submit" class="btn btn-primary w-100">Apply Filters</button>
                     </div>
@@ -68,6 +75,7 @@
                         <tr>
                             <th>Task</th>
                             <th>Client</th>
+                            <th>Project</th>
                             <th>Status</th>
                             <th>Priority</th>
                             <th>Due Date</th>
@@ -82,6 +90,7 @@
                                 <strong>{{ task.title }}</strong>
                             </td>
                             <td>{{ task.client.name }}</td>
+                            <td>{{ task.project.name if task.project else '-' }}</td>
                             <td>
                                 {% if task.status == 'todo' %}
                                     <span class="badge bg-secondary">To Do</span>

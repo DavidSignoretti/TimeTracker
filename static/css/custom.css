@@ -11,99 +11,8 @@
     --bs-secondary: var(--secondary-color);
 }
 
-/* Override Bootstrap theme colors */
-.bg-primary {
-    background-color: var(--primary-color) !important;
-}
-
-.bg-secondary {
-    background-color: var(--secondary-color) !important;
-}
-
-.bg-dark {
-    background-color: var(--primary-color) !important;
-}
-
-.btn-primary {
-    background-color: var(--secondary-color) !important;
-    border-color: var(--secondary-color) !important;
-    color: var(--primary-color) !important;
-}
-
-.btn-secondary {
-    background-color: var(--primary-color) !important;
-    border-color: var(--primary-color) !important;
-    color: var(--white-color) !important;
-}
-
-.btn-outline-primary {
-    color: var(--secondary-color) !important;
-    border-color: var(--secondary-color) !important;
-}
-
-.btn-outline-primary:hover {
-    background-color: var(--secondary-color) !important;
-    color: var(--primary-color) !important;
-}
-
-.card {
-    background-color: var(--primary-color) !important;
-    border-color: var(--secondary-color) !important;
-}
-
-.card-header {
-    background-color: rgba(204, 204, 204, 0.1) !important;
-}
-
-.table {
-    color: white !important;
-}
-
-.badge.bg-primary {
-    background-color: var(--secondary-color) !important;
-    color: var(--primary-color) !important;
-}
-
-.text-primary {
-    color: var(--secondary-color) !important;
-}
-
-.navbar-dark {
-    background-color: var(--primary-color) !important;
-}
-
-.footer {
-    background-color: var(--primary-color) !important;
-    border-top: 1px solid var(--secondary-color);
-}
-
-a {
-    color: var(--secondary-color);
-}
-
-a:hover {
-    color: #a0a0a0;
-}
-
-.nav-link.active {
-    color: var(--secondary-color) !important;
-    font-weight: bold;
-}
-
-.form-control, .form-select {
-    background-color: rgb(8, 12, 23) !important;
-    border-color: var(--secondary-color) !important;
-    color: white !important;
-}
-
-.form-control:focus, .form-select:focus {
-    box-shadow: 0 0 0 0.25rem rgba(204, 204, 204, 0.25) !important;
-}
-
-/* Add some padding to the body to account for the fixed navbar */
-body {
-    padding-bottom: 70px;
-}
+/* Colour overrides live in the per-theme stylesheets (theme-*.css) so that
+   light themes are not forced into the legacy dark palette. */
 
 /* Custom avatar styles for clients without images */
 .client-avatar {
@@ -164,7 +73,7 @@ body {
 
 /* Improve invoice view for printing */
 @media print {
-    .navbar, .footer, .no-print, .btn, form {
+    .app-topbar, .app-sidebar, .app-sidebar-backdrop, .footer, .no-print, .btn, form {
         display: none !important;
     }
     
@@ -208,6 +117,17 @@ body {
 
 .dashboard-card .display-4 {
     font-weight: 600;
+}
+
+/* Report summary tiles */
+.report-summary-value {
+    font-size: 18pt;
+    font-weight: 600;
+    margin-bottom: 0;
+}
+
+.report-summary-label {
+    font-size: 14pt;
 }
 
 /* Make chart containers responsive */
@@ -263,8 +183,8 @@ html, body {
 }
 
 body {
-    display: flex;
-    flex-direction: column;
+    margin: 0;
+    padding: 0;
 }
 
 .container {
@@ -273,4 +193,294 @@ body {
 
 .footer {
     margin-top: auto;
+}
+
+.app-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+.app-topbar {
+    align-items: center;
+    background-color: var(--topbar-bg, var(--primary-color));
+    color: var(--topbar-text, var(--text-color, #fff));
+    display: flex;
+    flex: 0 0 60px;
+    gap: 1rem;
+    justify-content: space-between;
+    min-height: 60px;
+    padding: 0 1.25rem;
+    position: relative;
+    z-index: 1050;
+}
+
+.app-topbar-start,
+.app-topbar-actions {
+    align-items: center;
+    display: flex;
+    gap: 1rem;
+    min-width: 0;
+}
+
+.app-topbar .navbar-brand {
+    color: var(--topbar-text, #fff) !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sidebar-toggle,
+.topbar-action {
+    align-items: center;
+    background: transparent;
+    border: 0;
+    color: var(--topbar-text, #fff);
+    cursor: pointer;
+    display: inline-flex;
+    font-size: 1.1rem;
+    height: 40px;
+    justify-content: center;
+    text-decoration: none;
+    width: 40px;
+}
+
+.sidebar-toggle:hover,
+.topbar-action:hover,
+.topbar-action:focus,
+.topbar-action[aria-expanded="true"] {
+    background: rgba(255, 255, 255, 0.14);
+    border-radius: 4px;
+    color: var(--topbar-text, #fff);
+}
+
+.topbar-theme-toggle {
+    gap: 0.45rem;
+    padding: 0 0.6rem;
+    width: auto;
+}
+
+.theme-indicator-label {
+    font-size: 0.875rem;
+    opacity: 0.92;
+}
+
+.theme-menu {
+    min-width: 11rem;
+}
+
+.theme-menu form {
+    margin: 0;
+}
+
+.theme-menu-item {
+    align-items: center;
+    display: flex;
+    gap: 0.5rem;
+}
+
+.theme-menu-check {
+    font-size: 0.75rem;
+    width: 1rem;
+}
+
+.app-body {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+}
+
+.app-sidebar {
+    background-color: var(--sidebar-bg, var(--primary-color));
+    border-right: 1px solid var(--sidebar-border, var(--border-color, transparent));
+    display: flex;
+    flex: 0 0 260px;
+    flex-direction: column;
+    overflow-x: hidden;
+    overflow-y: auto;
+    transition: flex-basis 0.2s ease, width 0.2s ease, transform 0.2s ease;
+    width: 260px;
+}
+
+.app-sidebar-nav {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.75rem 0.5rem;
+}
+
+.app-sidebar-bottom {
+    border-top: 1px solid var(--sidebar-border, var(--border-color, transparent));
+    padding: 0.5rem;
+}
+
+.app-nav-link {
+    align-items: center;
+    border-radius: 4px;
+    color: var(--sidebar-text, var(--text-muted, #ddd));
+    display: flex;
+    gap: 0.85rem;
+    min-height: 44px;
+    overflow: hidden;
+    padding: 0.65rem 0.85rem;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.app-nav-link > i {
+    flex: 0 0 22px;
+    font-size: 1rem;
+    text-align: center;
+}
+
+.app-nav-link:hover {
+    background-color: var(--sidebar-hover, rgba(255, 255, 255, 0.1));
+    color: var(--sidebar-text, #fff);
+}
+
+.app-nav-link.active {
+    background-color: var(--sidebar-active-bg, rgba(255, 255, 255, 0.14));
+    color: var(--sidebar-active-text, var(--sidebar-text, #fff));
+    font-weight: 600;
+}
+
+.sidebar-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.app-content-shell {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+}
+
+.app-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    padding: 1.5rem;
+}
+
+.app-page-content {
+    flex: 1;
+}
+
+.app-main .footer {
+    background-color: transparent !important;
+    border-top: 1px solid var(--border-color, #ddd);
+    margin-top: 1.5rem;
+}
+
+.app-sidebar-backdrop {
+    display: none;
+}
+
+body.sidebar-collapsed .app-sidebar {
+    flex-basis: 64px;
+    width: 64px;
+}
+
+body.sidebar-collapsed .app-nav-link {
+    justify-content: center;
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+}
+
+body.sidebar-collapsed .app-nav-link > i {
+    flex-basis: 24px;
+}
+
+body.sidebar-collapsed .sidebar-label {
+    display: none;
+}
+
+@media (max-width: 767.98px) {
+    .app-topbar {
+        padding: 0 0.75rem;
+    }
+
+    .app-topbar-start,
+    .app-topbar-actions {
+        gap: 0.5rem;
+    }
+
+    .theme-indicator-label {
+        display: none;
+    }
+
+    .topbar-theme-toggle {
+        padding: 0;
+        width: 40px;
+    }
+
+    .app-sidebar {
+        bottom: 0;
+        flex-basis: 260px;
+        left: 0;
+        position: fixed;
+        top: 60px;
+        transform: translateX(-100%);
+        transition: transform 0.2s ease;
+        width: 260px;
+        z-index: 1045;
+    }
+
+    body.sidebar-open .app-sidebar {
+        transform: translateX(0);
+    }
+
+    .app-sidebar-backdrop {
+        background: rgba(0, 0, 0, 0.4);
+        border: 0;
+        bottom: 0;
+        left: 0;
+        position: fixed;
+        right: 0;
+        top: 60px;
+        z-index: 1040;
+    }
+
+    body.sidebar-open .app-sidebar-backdrop {
+        display: block;
+    }
+
+    body.sidebar-collapsed .app-sidebar {
+        flex-basis: 260px;
+        width: 260px;
+    }
+
+    body.sidebar-collapsed .app-nav-link {
+        justify-content: flex-start;
+        padding-left: 0.85rem;
+        padding-right: 0.85rem;
+    }
+
+    body.sidebar-collapsed .sidebar-label {
+        display: inline;
+    }
+
+    .app-main {
+        padding: 1rem 0.75rem;
+    }
+}
+
+@media print {
+    .app-shell,
+    .app-body,
+    .app-content-shell,
+    .app-main {
+        display: block !important;
+        min-height: 0 !important;
+    }
+
+    .app-main {
+        padding: 0 !important;
+    }
+
+    .app-page-content {
+        padding: 0 !important;
+    }
 }

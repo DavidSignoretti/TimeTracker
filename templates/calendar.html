@@ -9,6 +9,9 @@
         <i class="fas fa-plus"></i> Add Event
     </button>
 </div>
+<form method="get" class="row mb-3">
+    <div class="col-md-5"><label class="form-label" for="companyFilter">View events by company</label><select class="form-select" id="companyFilter" name="company_id" onchange="this.form.submit()"><option value="">All Companies</option>{% for company in companies %}<option value="{{ company.id }}" {% if selected_company_id == company.id %}selected{% endif %}>{{ company.company_name }}</option>{% endfor %}</select></div>
+</form>
 
 <div class="card bg-dark text-white border-secondary">
     <div class="card-body">
@@ -66,6 +69,7 @@
                             {% endfor %}
                         </select>
                     </div>
+                    <div class="mb-3"><label for="project_id" class="form-label">Project (Optional)</label><select class="form-select bg-secondary text-white border-0" id="project_id" name="project_id"><option value="">None</option>{% for project in projects %}<option value="{{ project.id }}" data-client-id="{{ project.client_id }}">{{ project.name or '(Unnamed project)' }}</option>{% endfor %}</select></div>
                     <div class="mb-3 form-check">
                         <input type="checkbox" class="form-check-input" id="is_billable" name="is_billable">
                         <label class="form-check-label" for="is_billable">Billable (Create Time Entry)</label>
@@ -130,6 +134,7 @@
                             {% endfor %}
                         </select>
                     </div>
+                    <div class="mb-3"><label for="edit_project_id" class="form-label">Project (Optional)</label><select class="form-select bg-secondary text-white border-0" id="edit_project_id" name="project_id"><option value="">None</option>{% for project in projects %}<option value="{{ project.id }}" data-client-id="{{ project.client_id }}">{{ project.name or '(Unnamed project)' }}</option>{% endfor %}</select></div>
                     <div class="mb-3 form-check">
                         <input type="checkbox" class="form-check-input" id="edit_is_billable" name="is_billable">
                         <label class="form-check-label" for="edit_is_billable">Billable (Create Time Entry)</label>
@@ -169,7 +174,7 @@ document.addEventListener('DOMContentLoaded', function() {
             right: 'dayGridMonth,timeGridWeek,timeGridDay'
         },
         themeSystem: 'bootstrap5',
-        events: '/api/calendar-events',
+        events: '/api/calendar-events{% if selected_company_id %}?company_id={{ selected_company_id }}{% endif %}',
         selectable: true,
         editable: true,
         eventClick: function(info) {
@@ -195,6 +200,7 @@ document.addEventListener('DOMContentLoaded', function() {
             document.getElementById('edit_end_time').value = formatDateTime(end);
             document.getElementById('edit_client_id').value = props.client_id;
             document.getElementById('edit_task_id').value = props.task_id || '';
+            document.getElementById('edit_project_id').value = props.project_id || '';
             document.getElementById('edit_is_billable').checked = props.is_billable;
             
             if (props.task_id) {

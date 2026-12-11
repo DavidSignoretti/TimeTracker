@@ -15,7 +15,7 @@
             <div class="card-body">
                 <form method="post" action="{{ url_for('create_quote') }}" id="quoteForm">
                     <div class="row mb-3">
-                        <div class="col-md-4">
+                        <div class="col-md-6">
                             <label for="client_id" class="form-label">Client *</label>
                             <select class="form-select" id="client_id" name="client_id" required>
                                 <option value="">Select a client</option>
@@ -24,11 +24,20 @@
                                 {% endfor %}
                             </select>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-6">
+                            <label for="project_id" class="form-label">Project (optional)</label>
+                            <select class="form-select" id="project_id" name="project_id">
+                                <option value="">All Projects</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
                             <label for="date_issued" class="form-label">Issue Date *</label>
                             <input type="date" class="form-control" id="date_issued" name="date_issued" value="{{ current_year() }}-05-17" required>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-6">
                             <label for="date_valid_until" class="form-label">Valid Until</label>
                             <input type="date" class="form-control" id="date_valid_until" name="date_valid_until">
                         </div>
@@ -72,6 +81,16 @@
                             </div>
                         </div>
                     </div>
+
+                    <div class="card mt-4 mb-4">
+                        <div class="card-header"><h5 class="mb-0">Additional Costs</h5></div>
+                        <div class="card-body">
+                            <div class="alert alert-info" id="noCostsMessage">Select a client to view uninvoiced additional costs.</div>
+                            <div id="costsTableContainer" class="d-none">
+                                <table class="table"><thead><tr><th></th><th>Type</th><th>Item</th><th>Units</th><th>Unit Cost</th><th>Total</th></tr></thead><tbody id="costsTableBody"></tbody></table>
+                            </div>
+                        </div>
+                    </div>
                     
                     <div class="row mb-3">
                         <div class="col-md-12">
@@ -102,6 +121,7 @@
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const clientSelect = document.getElementById('client_id');
+    const projectSelect = document.getElementById('project_id');
     const entriesTableContainer = document.getElementById('entriesTableContainer');
     const entriesTableBody = document.getElementById('entriesTableBody');
     const noEntriesMessage = document.getElementById('noEntriesMessage');
@@ -109,15 +129,17 @@ document.addEventListener('DOMContentLoaded', function() {
     const createQuoteBtn = document.getElementById('createQuoteBtn');
     const noEntriesSelectedWarning = document.getElementById('noEntriesSelectedWarning');
     const quoteForm = document.getElementById('quoteForm');
+    const costsTableContainer = document.getElementById('costsTableContainer');
+    const costsTableBody = document.getElementById('costsTableBody');
+    const noCostsMessage = document.getElementById('noCostsMessage');
     
     // Load time entries when client changes
     clientSelect.addEventListener('change', function() {
         const clientId = this.value;
+        loadProjects(clientId);
         
         if (!clientId) {
-            entriesTableContainer.classList.add('d-none');
-            noEntriesMessage.classList.remove('d-none');
-            noEntriesMessage.textContent = 'Please select a client to view available time entries.';
+            resetQuoteItems();
             return;
         }
         
@@ -127,7 +149,21 @@ document.addEventListener('DOMContentLoaded', function() {
         entriesTableContainer.classList.add('d-none');
         
         // Fetch unquoted entries for this client
-        fetch(`/get_unquoted_entries/${clientId}`)
+        loadQuoteItems(clientId);
+    });
+
+    projectSelect.addEventListener('change', function() {
+        if (clientSelect.value) {
+            loadQuoteItems(clientSelect.value);
+        } else {
+            resetQuoteItems();
+        }
+    });
+
+    async function loadQuoteItems(clientId) {
+        const projectId = projectSelect.value;
+        loadAdditionalCosts(clientId, projectId);
+        fetch(`/get_unquoted_entries/${clientId}?project_id=${encodeURIComponent(projectId)}`)
             .then(response => response.json())
             .then(data => {
                 // Clear existing entries
@@ -173,8 +209,20 @@ document.addEventListener('DOMContentLoaded', function() {
                 noEntriesMessage.classList.remove('d-none');
                 entriesTableContainer.classList.add('d-none');
             });
-    });
-    
+    }
+
+    function resetQuoteItems() {
+        entriesTableBody.innerHTML = '';
+        costsTableBody.innerHTML = '';
+        entriesTableContainer.classList.add('d-none');
+        costsTableContainer.classList.add('d-none');
+        noEntriesMessage.textContent = 'Please select a client to view available time entries.';
+        noEntriesMessage.classList.remove('d-none');
+        noCostsMessage.textContent = 'Select a client to view uninvoiced additional costs.';
+        noCostsMessage.classList.remove('d-none');
+        selectAllCheckbox.checked = false;
+    }
+
     // Select all entries
     selectAllCheckbox.addEventListener('change', function() {
         const checkboxes = document.querySelectorAll('.entry-checkbox');
@@ -187,7 +235,8 @@ document.addEventListener('DOMContentLoaded', function() {
     quoteForm.addEventListener('submit', function(event) {
         const selectedEntries = document.querySelectorAll('.entry-checkbox:checked');
         
-        if (selectedEntries.length === 0) {
+        const selectedCosts = document.querySelectorAll('.cost-checkbox:checked');
+        if (selectedEntries.length === 0 && selectedCosts.length === 0) {
             event.preventDefault();
             noEntriesSelectedWarning.style.display = 'block';
             window.scrollTo(0, noEntriesSelectedWarning.offsetTop - 100);
@@ -208,6 +257,27 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             });
         });
+    }
+
+    async function loadAdditionalCosts(clientId, projectId = '') {
+        costsTableBody.innerHTML = '';
+        costsTableContainer.classList.add('d-none');
+        if (!clientId) { noCostsMessage.textContent = 'Select a client to view uninvoiced additional costs.'; return; }
+        const response = await fetch(`/get_unquoted_additional_costs/${clientId}?project_id=${encodeURIComponent(projectId)}`);
+        const data = response.ok ? await response.json() : [];
+        if (!data.length) { noCostsMessage.textContent = 'No uninvoiced additional costs found for this client.'; return; }
+        noCostsMessage.classList.add('d-none');
+        data.forEach(cost => {
+            costsTableBody.insertAdjacentHTML('beforeend', `<tr><td><input class="form-check-input cost-checkbox" type="checkbox" name="additional_costs" value="${cost.id}"></td><td>${cost.type}</td><td>${cost.item}</td><td>${cost.number_of_units}</td><td>${cost.cost_per_unit}</td><td>${cost.amount}</td></tr>`);
+        });
+        costsTableContainer.classList.remove('d-none');
+    }
+
+    async function loadProjects(clientId) {
+        projectSelect.innerHTML = '<option value="">All Projects</option>';
+        if (!clientId) return;
+        const response = await fetch(`/clients/${clientId}/projects`);
+        if (response.ok) (await response.json()).forEach(project => projectSelect.add(new Option(project.name, project.id)));
     }
 });
 </script>

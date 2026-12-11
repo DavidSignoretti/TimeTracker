@@ -8,9 +8,15 @@
         <h1><i class="fas fa-edit"></i> Edit Time Entry</h1>
     </div>
     <div class="col-md-6 text-end">
+        {% if entry.entry_mode != 'manual' %}
         <a href="{{ url_for('timer', resume_entry_id=entry.id) }}" class="btn btn-outline-success">
             <i class="fas fa-stopwatch"></i> Reopen in Timer
         </a>
+        {% else %}
+        <button type="button" class="btn btn-outline-success" disabled aria-disabled="true">
+            <i class="fas fa-stopwatch"></i> Reopen in Timer
+        </button>
+        {% endif %}
     </div>
 </div>
 
@@ -63,10 +69,10 @@
                     <div class="row mb-3">
                         <div class="col-md-12">
                             <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" id="manual_mode_switch" checked>
+                                <input class="form-check-input" type="checkbox" id="manual_mode_switch" {% if entry.entry_mode == 'manual' %}checked{% endif %}>
                                 <label class="form-check-label" for="manual_mode_switch">Enter total hours manually</label>
                             </div>
-                            <input type="hidden" id="entry_mode" name="entry_mode" value="manual">
+                            <input type="hidden" id="entry_mode" name="entry_mode" value="{% if entry.entry_mode == 'manual' %}manual{% else %}time{% endif %}">
                         </div>
                     </div>
 
@@ -78,6 +84,13 @@
                                     <option value="">Select a client first</option>
                                 </select>
                             </div>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-8">
+                            <label for="project_id" class="form-label">Project (optional)</label>
+                            <select class="form-select" id="project_id" name="project_id"><option value="">No project</option>{% for project in projects %}<option value="{{ project.id }}" {% if entry.project_id == project.id %}selected{% endif %}>{{ project.name or '(Unnamed project)' }}</option>{% endfor %}</select>
                         </div>
                     </div>
 
@@ -95,15 +108,15 @@
                         </div>
                         <div class="col-md-6">
                             <label for="total_hours" class="form-label">Total Hours</label>
-                            <input type="number" min="0" step="0.01" class="form-control" id="total_hours" name="manual_total_hours" value="{{ entry.total_hours }}">
-                            <small class="form-text text-muted" id="totalHoursHelp">Enter the total hours worked (e.g., 1.5 for 1 hour 30 minutes).</small>
+                            <input type="number" min="0" step="0.01" class="form-control" id="total_hours" name="manual_total_hours" value="{{ '%.2f'|format(entry.total_hours|float) }}" {% if entry.entry_mode != 'manual' %}readonly{% endif %}>
+                            <small class="form-text text-muted" id="totalHoursHelp">{% if entry.entry_mode == 'manual' %}Enter the total hours worked (e.g., 1.5 for 1 hour 30 minutes).{% else %}Will be calculated automatically{% endif %}</small>
                         </div>
                     </div>
 
                     <div class="row mb-3">
                         <div class="col-md-6">
                             <label for="total_amount" class="form-label">Total Amount</label>
-                            <input type="text" class="form-control" id="total_amount" value="${{ (entry.total_hours * entry.hourly_rate)|round(2) }}" readonly>
+                            <input type="text" class="form-control" id="total_amount" name="total_amount" value="${{ '%.2f'|format((entry.total_hours|float) * (entry.hourly_rate|float)) }}" readonly>
                             <small class="form-text text-muted">Will be calculated automatically</small>
                         </div>
                     </div>
@@ -258,20 +271,12 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // Trigger client change event on page load to populate rates and tasks
-    if (clientSelect.value) {
-        const event = new Event('change');
-        clientSelect.dispatchEvent(event);
-    }
-
-    // Calculate hours and amount when time in/out changes
-    timeInInput.addEventListener('change', calculateTotals);
-    timeOutInput.addEventListener('change', calculateTotals);
-
     function calculateTotals() {
         let totalHoursVal = '';
-        if (entryModeInput && entryModeInput.value === 'manual') {
-            totalHoursVal = totalHoursInput.value ? parseFloat(totalHoursInput.value) : '';
+        const isManual = entryModeInput && entryModeInput.value === 'manual';
+
+        if (isManual) {
+            totalHoursVal = totalHoursInput.value !== '' ? parseFloat(totalHoursInput.value) : '';
         } else {
             if (!timeInInput.value || !timeOutInput.value) {
                 totalHoursInput.value = '';
@@ -283,8 +288,8 @@ document.addEventListener('DOMContentLoaded', function() {
             const timeIn = timeInInput.value.split(':');
             const timeOut = timeOutInput.value.split(':');
 
-            let hours = parseInt(timeOut[0]) - parseInt(timeIn[0]);
-            let minutes = parseInt(timeOut[1]) - parseInt(timeIn[1]);
+            let hours = parseInt(timeOut[0], 10) - parseInt(timeIn[0], 10);
+            let minutes = parseInt(timeOut[1], 10) - parseInt(timeIn[1], 10);
 
             // Handle overnight shifts
             if (hours < 0) {
@@ -304,13 +309,23 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         // Calculate amount if hourly rate is set
-        if (hourlyRateInput.value && totalHoursVal !== '') {
+        if (hourlyRateInput.value && totalHoursVal !== '' && !isNaN(totalHoursVal)) {
             const rate = parseFloat(hourlyRateInput.value);
             const amount = parseFloat(totalHoursVal) * rate;
             totalAmountInput.value = '$' + amount.toFixed(2);
         } else {
             totalAmountInput.value = '';
         }
+    }
+
+    // Calculate hours and amount when time in/out changes
+    timeInInput.addEventListener('change', calculateTotals);
+    timeOutInput.addEventListener('change', calculateTotals);
+
+    // Trigger client change event on page load to populate rates and tasks
+    if (clientSelect.value) {
+        const event = new Event('change');
+        clientSelect.dispatchEvent(event);
     }
 
     async function loadTasksForClient(clientId, selectedTaskId = '') {
@@ -345,6 +360,16 @@ document.addEventListener('DOMContentLoaded', function() {
             taskSelect.innerHTML = '<option value="">Error loading tasks</option>';
         }
     }
+
+    const projectSelect = document.getElementById('project_id');
+    clientSelect.addEventListener('change', async function() {
+        projectSelect.innerHTML = '<option value="">No project</option>';
+        if (!this.value) return;
+        const response = await fetch(`/clients/${this.value}/projects`);
+        if (response.ok) {
+            (await response.json()).forEach(project => projectSelect.add(new Option(project.name, project.id)));
+        }
+    });
 });
 </script>
 {% endblock %}

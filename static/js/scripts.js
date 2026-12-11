@@ -4,6 +4,7 @@
  */
 
 document.addEventListener('DOMContentLoaded', function() {
+    initSidebar();
     // Initialize Bootstrap tooltips if any
     const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
     tooltipTriggerList.map(function(tooltipTriggerEl) {
@@ -68,20 +69,6 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
-    // Add "active" class to current navigation item
-    const currentPath = window.location.pathname;
-    const navLinks = document.querySelectorAll('.navbar-nav .nav-link');
-
-    navLinks.forEach(function(link) {
-        const href = link.getAttribute('href');
-
-        // Match the exact path or the start of the path
-        if (href === currentPath || 
-            (href !== '/' && currentPath.startsWith(href))) {
-            link.classList.add('active');
-        }
-    });
-
     // Print invoice button functionality
     const printInvoiceBtn = document.getElementById('printInvoiceBtn');
     if (printInvoiceBtn) {
@@ -92,6 +79,11 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Time duration calculator
     function updateTimeDuration() {
+
+         const entryModeElement = document.getElementById('entry_mode');
+    if (entryModeElement && entryModeElement.value === 'manual') {
+        return;
+    }
         const timeInElement = document.getElementById('time_in');
         const timeOutElement = document.getElementById('time_out');
         const totalHoursElement = document.getElementById('total_hours');
@@ -141,6 +133,68 @@ document.addEventListener('DOMContentLoaded', function() {
     // Run the time calculation once on page load in case fields are pre-filled
     updateTimeDuration();
 });
+
+function initSidebar() {
+    const sidebarToggle = document.getElementById('sidebarToggle');
+    const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+    const appSidebar = document.getElementById('appSidebar');
+
+    if (!sidebarToggle || !appSidebar) {
+        return;
+    }
+
+    const mobileQuery = window.matchMedia('(max-width: 767.98px)');
+    const collapsedPreference = localStorage.getItem('sidebarCollapsed') === 'true';
+
+    document.body.classList.toggle('sidebar-collapsed', collapsedPreference);
+
+    function updateExpandedState() {
+        const expanded = mobileQuery.matches
+            ? document.body.classList.contains('sidebar-open')
+            : !document.body.classList.contains('sidebar-collapsed');
+        sidebarToggle.setAttribute('aria-expanded', String(expanded));
+    }
+
+    function closeMobileSidebar() {
+        document.body.classList.remove('sidebar-open');
+        updateExpandedState();
+    }
+
+    sidebarToggle.addEventListener('click', function() {
+        if (mobileQuery.matches) {
+            document.body.classList.toggle('sidebar-open');
+        } else {
+            const collapsed = document.body.classList.toggle('sidebar-collapsed');
+            localStorage.setItem('sidebarCollapsed', String(collapsed));
+        }
+        updateExpandedState();
+    });
+
+    if (sidebarBackdrop) {
+        sidebarBackdrop.addEventListener('click', closeMobileSidebar);
+    }
+
+    appSidebar.querySelectorAll('a').forEach(function(link) {
+        link.addEventListener('click', function() {
+            if (mobileQuery.matches) {
+                closeMobileSidebar();
+            }
+        });
+    });
+
+    document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape' && document.body.classList.contains('sidebar-open')) {
+            closeMobileSidebar();
+        }
+    });
+
+    mobileQuery.addEventListener('change', function() {
+        closeMobileSidebar();
+        updateExpandedState();
+    });
+
+    updateExpandedState();
+}
 
 // Custom filter functionality for tables
 function filterTable(tableId, inputId) {

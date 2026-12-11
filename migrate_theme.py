@@ -11,6 +11,6 @@ with app.app_context():
         print('Theme column already exists')
     except Exception as e:
         print('Adding theme column...')
-        db.session.execute(text("ALTER TABLE company_settings ADD COLUMN theme VARCHAR(20) DEFAULT 'nord'"))
+        db.session.execute(text("ALTER TABLE company_settings ADD COLUMN theme VARCHAR(20) DEFAULT 'outlook'"))
         db.session.commit()
         print('Theme column added successfully')

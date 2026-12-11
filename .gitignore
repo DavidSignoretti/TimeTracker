@@ -1,3 +1,7 @@
 
 .replit
 WorkHourTracker.zip
+
+instance/dev/timetracker.db
+instance/prod/timetracker.db
+instance/**/*.db

@@ -62,19 +62,35 @@
             </div>
             <div class="card-body">
                 <div class="row mb-4">
-                    <div class="col-md-6">
+                    <div class="col-md-3">
                         <div class="card bg-light">
                             <div class="card-body text-center">
-                                <h5 class="card-title">Total Hours</h5>
-                                <h3 class="display-5">{{ total_hours|round(2) }}</h3>
+                                <h5 class="card-title report-summary-label">Total Hours</h5>
+                                <h3 class="report-summary-value">{{ total_hours|round(2) }}</h3>
                             </div>
                         </div>
                     </div>
-                    <div class="col-md-6">
+                    <div class="col-md-3">
                         <div class="card bg-light">
                             <div class="card-body text-center">
-                                <h5 class="card-title">Total Amount</h5>
-                                <h3 class="display-5">${{ total_amount|round(2) }}</h3>
+                                <h5 class="card-title report-summary-label">Service Amount</h5>
+                                <h3 class="report-summary-value">${{ total_amount|round(2) }}</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <h5 class="card-title report-summary-label">Additional Costs</h5>
+                                <h3 class="report-summary-value">${{ total_additional_cost|round(2) }}</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <h5 class="card-title report-summary-label">Total Amount</h5>
+                                <h3 class="report-summary-value">${{ grand_total_amount|round(2) }}</h3>
                             </div>
                         </div>
                     </div>
@@ -158,9 +174,57 @@
                         </div>
                     </div>
                 </div>
-                {% else %}
+                {% endif %}
+
+                {% if additional_costs %}
+                <div class="row mt-4">
+                    <div class="col-md-12">
+                        <h5>Detailed Additional Costs</h5>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Client</th>
+                                        <th>Type</th>
+                                        <th>Item</th>
+                                        <th>Units</th>
+                                        <th>Cost per Unit</th>
+                                        <th>Amount</th>
+                                        <th>Invoice</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for cost in additional_costs %}
+                                    <tr>
+                                        <td>{{ cost.created_at.strftime('%Y-%m-%d') }}</td>
+                                        <td>{{ cost.client.name }}</td>
+                                        <td>{{ cost.type }}</td>
+                                        <td>{{ cost.item }}</td>
+                                        <td>{{ cost.number_of_units }}</td>
+                                        <td>${{ cost.cost_per_unit|round(2) }}</td>
+                                        <td>${{ cost.total|round(2) }}</td>
+                                        <td>
+                                            {% if cost.invoice_id %}
+                                                <a href="{{ url_for('view_invoice', invoice_id=cost.invoice_id) }}">
+                                                    {{ cost.invoice.invoice_number }}
+                                                </a>
+                                            {% else %}
+                                                <span class="badge bg-warning">Not Invoiced</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if not entries and not additional_costs %}
                 <div class="alert alert-info">
-                    No time entries found for the selected criteria.
+                    No time entries or additional costs found for the selected criteria.
                 </div>
                 {% endif %}
             </div>

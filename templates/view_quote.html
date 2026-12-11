@@ -43,11 +43,11 @@
         <div class="row">
             <div class="col-md-6">
                 <div class="d-flex align-items-center mb-2">
-                    {% if company.logo_filename %}
-                        <img src="{{ url_for('static', filename='images/company_logos/' + company.logo_filename) }}" alt="Company Logo" height="40" class="me-2">
-                    {% else %}
-                        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Company Logo" height="40" class="me-2">
-                    {% endif %}
+<!--                    {% if company.logo_filename %}-->
+<!--                        <img src="{{ url_for('static', filename='images/company_logos/' + company.logo_filename) }}" alt="Company Logo" height="40" class="me-2">-->
+<!--                    {% else %}-->
+<!--                        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Company Logo" height="40" class="me-2">-->
+<!--                    {% endif %}-->
                     <h3 class="mb-0">{{ company.company_name }}</h3>
                 </div>
                 {% if company.address %}
@@ -148,20 +148,47 @@
                 <tfoot>
                     <tr>
                         <td colspan="3"></td>
-                        <td class="text-end"><strong>Subtotal:</strong></td>
-                        <td>${{ quote.subtotal|round(2) }}</td>
-                    </tr>
-                    <tr>
-                        <td colspan="3"></td>
-                        <td class="text-end"><strong>HST ({{ (quote.hst_rate * 100)|int }}%):</strong></td>
-                        <td>${{ quote.hst_amount|round(2) }}</td>
-                    </tr>
-                    <tr class="table-active">
-                        <td colspan="3"></td>
-                        <td class="text-end"><strong>Total:</strong></td>
-                        <td><strong>${{ quote.total|round(2) }}</strong></td>
+                        <td class="text-end"><strong>Service Subtotal:</strong></td>
+                        <td>${{ '%.2f'|format(service_subtotal) }}</td>
                     </tr>
                 </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header"><h4>Additional Costs</h4></div>
+    <div class="card-body"><div class="table-responsive"><table class="table"><thead><tr><th>Type</th><th>Item</th><th>Units</th><th>Unit Cost</th><th>Amount</th></tr></thead><tbody>{% for cost in quote.additional_costs %}<tr><td>{{ cost.type }}</td><td>{{ cost.item }}</td><td>{{ cost.number_of_units }}</td><td>${{ '%.2f'|format(cost.cost_per_unit) }}</td><td>${{ '%.2f'|format(cost.total) }}</td></tr>{% else %}<tr><td colspan="5" class="text-muted">No additional costs.</td></tr>{% endfor %}</tbody><tfoot><tr><td colspan="3"></td><td class="text-end"><strong>Additional Costs Subtotal:</strong></td><td>${{ '%.2f'|format(additional_cost_subtotal) }}</td></tr></tfoot></table></div></div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header"><h4>Invoice Totals</h4></div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table mb-0">
+                <tbody>
+                    <tr>
+                        <td class="text-end"><strong>Service Subtotal:</strong></td>
+                        <td class="text-end">${{ '%.2f'|format(service_subtotal) }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-end"><strong>Additional Costs Subtotal:</strong></td>
+                        <td class="text-end">${{ '%.2f'|format(additional_cost_subtotal) }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-end"><strong>Total Invoice Cost (Before Tax):</strong></td>
+                        <td class="text-end">${{ '%.2f'|format(quote.subtotal) }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-end"><strong>HST ({{ (quote.hst_rate * 100)|int }}%):</strong></td>
+                        <td class="text-end">${{ '%.2f'|format(quote.hst_amount) }}</td>
+                    </tr>
+                    <tr class="table-active">
+                        <td class="text-end"><strong>Total Invoice Cost:</strong></td>
+                        <td class="text-end"><strong>${{ '%.2f'|format(quote.total) }}</strong></td>
+                    </tr>
+                </tbody>
             </table>
         </div>
     </div>

@@ -3,6 +3,7 @@
 {% block title %}Add Time Entry - Time Tracker & Invoicing{% endblock %}
 
 {% block content %}
+{% set manual_mode = entry is defined and entry and entry.entry_mode == 'manual' %}
 <div class="row mb-4">
     <div class="col-md-12">
         <h1><i class="fas fa-plus-circle"></i> Add Time Entry</h1>
@@ -54,15 +55,17 @@
                         </div>
                     </div>
 
-                    <div class="row mb-3">
-                        <div class="col-md-12">
-                            <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" id="manual_mode_switch">
-                                <label class="form-check-label" for="manual_mode_switch">Enter total hours manually</label>
+
+
+                        <div class="row mb-3">
+                            <div class="col-md-12">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="manual_mode_switch" data-manual-mode="{{ 'true' if manual_mode else 'false' }}" {% if manual_mode %}checked{% endif %}>
+                                    <label class="form-check-label" for="manual_mode_switch">Enter total hours manually</label>
+                                </div>
+                                <input type="hidden" id="entry_mode" name="entry_mode" value="{{ 'manual' if manual_mode else 'time' }}">
                             </div>
-                            <input type="hidden" id="entry_mode" name="entry_mode" value="time">
                         </div>
-                    </div>
 
                     <div class="row mb-3">
                         <div class="col-md-8">
@@ -72,6 +75,13 @@
                                     <option value="">Select a client first</option>
                                 </select>
                             </div>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-8">
+                            <label for="project_id" class="form-label">Project (optional)</label>
+                            <select class="form-select" id="project_id" name="project_id"><option value="">No project</option></select>
                         </div>
                     </div>
 
@@ -89,8 +99,8 @@
                         </div>
                         <div class="col-md-6">
                             <label for="total_hours" class="form-label">Total Hours</label>
-                            <input type="number" min="0" step="0.01" class="form-control" id="total_hours" name="manual_total_hours" readonly>
-                            <small class="form-text text-muted" id="totalHoursHelp">Will be calculated automatically</small>
+                            <input type="number" min="0" step="0.01" class="form-control" id="total_hours" name="manual_total_hours" value="{% if entry is defined and entry %}{{ '%.2f'|format(entry.total_hours|float) }}{% endif %}" {% if not manual_mode %}readonly{% endif %}>
+                            <small class="form-text text-muted" id="totalHoursHelp">{% if manual_mode %}Enter the total hours worked (e.g., 1.5 for 1 hour 30 minutes).{% else %}Will be calculated automatically{% endif %}</small>
                         </div>
                     </div>
 
@@ -201,9 +211,8 @@ document.addEventListener('DOMContentLoaded', function() {
     timeInInput.addEventListener('change', calculateTotals);
     timeOutInput.addEventListener('change', calculateTotals);
 
-    // Manual mode toggle
-    manualModeSwitch.addEventListener('change', function() {
-        if (this.checked) {
+    function applyManualMode(isManual) {
+        if (isManual) {
             entryModeInput.value = 'manual';
             totalHoursInput.readOnly = false;
             totalHoursHelp.textContent = 'Enter the total hours worked (e.g., 1.5 for 1 hour 30 minutes).';
@@ -219,7 +228,16 @@ document.addEventListener('DOMContentLoaded', function() {
             timeOutInput.setAttribute('required', 'required');
             calculateTotals();
         }
+    }
+
+    // Manual mode toggle
+    manualModeSwitch.addEventListener('change', function() {
+        applyManualMode(this.checked);
     });
+
+    // Apply the server-rendered mode before any time-based calculation runs.
+    manualModeSwitch.checked = manualModeSwitch.dataset.manualMode === 'true';
+    applyManualMode(manualModeSwitch.checked);
 
     // When manual total hours changes, recalc amount
     totalHoursInput.addEventListener('input', function() {
@@ -243,12 +261,12 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function calculateTotals() {
         let totalHoursVal = '';
-        if (entryModeInput.value === 'manual') {
+        if (entryModeInput && entryModeInput.value === 'manual') {
             totalHoursVal = totalHoursInput.value ? parseFloat(totalHoursInput.value) : '';
         } else {
-            if (!timeInInput.value || !timeOutInput.value) {
-                totalHoursInput.value = '';
-                totalAmountInput.value = '';
+            if (!timeInInput.value || !timeOutInput.value || timeInInput.value === '00:00' || timeOutInput.value === '00:00') {
+                // totalHoursInput.value = '';
+                // totalAmountInput.value = '';
                 return;
             }
 
@@ -286,6 +304,12 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
+    // Only add change listeners if NOT in manual mode
+    if (entryModeInput && entryModeInput.value !== 'manual') {
+        timeInInput.addEventListener('change', calculateTotals);
+        timeOutInput.addEventListener('change', calculateTotals);
+    }
+
     async function loadTasksForClient(clientId) {
         taskSelect.innerHTML = '<option value="">Loading tasks...</option>';
         try {
@@ -314,6 +338,16 @@ document.addEventListener('DOMContentLoaded', function() {
             taskSelect.innerHTML = '<option value="">Error loading tasks</option>';
         }
     }
+
+    const projectSelect = document.getElementById('project_id');
+    clientSelect.addEventListener('change', async function() {
+        projectSelect.innerHTML = '<option value="">No project</option>';
+        if (!this.value) return;
+        const response = await fetch(`/clients/${this.value}/projects`);
+        if (response.ok) {
+            (await response.json()).forEach(project => projectSelect.add(new Option(project.name, project.id)));
+        }
+    });
 
     // Note: Quick create task functionality removed per request.
 });

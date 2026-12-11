@@ -72,6 +72,8 @@
                     <input type="hidden" id="time_in" name="time_in" value="{{ entry.time_in.strftime('%H:%M') if entry and entry.time_in else '' }}">
                     <input type="hidden" id="time_out" name="time_out" value="{{ entry.time_out.strftime('%H:%M') if entry and entry.time_out else '' }}">
                     <input type="hidden" id="total_hours" name="total_hours" value="{{ entry.total_hours if entry else '' }}">
+                    <input type="hidden" id="timer_status" name="timer_status" value="{{ entry.timer_status if entry else 'stopped' }}">
+                    <input type="hidden" id="elapsed_seconds" name="elapsed_seconds" value="{{ timer_elapsed_seconds }}">
 
                     <div class="row mb-4">
                         <div class="col-md-12">
@@ -79,13 +81,16 @@
                                 <div class="card-body text-center">
                                     <h2 id="timer-display" class="display-1 mb-4">00:00:00</h2>
                                     <div id="timer-controls">
-                                        <button type="button" id="start-timer" class="btn btn-lg btn-success me-2">
+                                        <button type="button" id="start-timer" class="btn btn-sm btn-success me-2">
                                             <i class="fas fa-play"></i> Start
                                         </button>
-                                        <button type="button" id="pause-timer" class="btn btn-lg btn-warning me-2" disabled>
+                                        <button type="button" id="run-background-timer" class="btn btn-sm btn-info me-2">
+                                            <i class="fas fa-window-minimize"></i> Run in Background
+                                        </button>
+                                        <button type="button" id="pause-timer" class="btn btn-sm btn-warning me-2" disabled>
                                             <i class="fas fa-pause"></i> Pause
                                         </button>
-                                        <button type="button" id="stop-timer" class="btn btn-lg btn-danger" disabled>
+                                        <button type="button" id="stop-timer" class="btn btn-sm btn-danger" disabled>
                                             <i class="fas fa-stop"></i> Stop
                                         </button>
                                     </div>
@@ -258,6 +263,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     const timerDisplay = document.getElementById('timer-display');
     const startBtn = document.getElementById('start-timer');
+    const backgroundBtn = document.getElementById('run-background-timer');
     const pauseBtn = document.getElementById('pause-timer');
     const stopBtn = document.getElementById('stop-timer');
     const saveBtn = document.getElementById('save-entry');
@@ -273,6 +279,10 @@ document.addEventListener('DOMContentLoaded', function() {
     const timeInInput = document.getElementById('time_in');
     const timeOutInput = document.getElementById('time_out');
     const totalHoursInput = document.getElementById('total_hours');
+    const entryIdInput = document.getElementById('entry_id');
+    const timerStatusInput = document.getElementById('timer_status');
+    const elapsedSecondsInput = document.getElementById('elapsed_seconds');
+    const timerForm = document.getElementById('timerForm');
 
     // Timer variables
     let timerInterval;
@@ -282,6 +292,8 @@ document.addEventListener('DOMContentLoaded', function() {
     let pauseCount = 0;
     let timerRunning = false;
     let timerPaused = false;
+    let backgroundTimer = ['running', 'paused'].includes(timerStatusInput.value);
+    let backgroundRequestPending = false;
 
     // Elements for hourly rate selection
     const rateSelect = document.getElementById('rate_id');
@@ -371,22 +383,40 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
-    // Check if resuming an entry with existing hours
+    // Restore the timer state when reopening a background timer.
     const initialHours = parseFloat(totalHoursInput.value);
-    if (!isNaN(initialHours) && initialHours > 0) {
+    const initialTimerStatus = timerStatusInput.value;
+    const initialElapsedSeconds = parseInt(elapsedSecondsInput.value || '0', 10);
+    if (initialTimerStatus === 'running' || initialTimerStatus === 'paused') {
+        elapsedTime = initialElapsedSeconds * 1000;
+        backgroundBtn.disabled = true;
+        backgroundBtn.innerHTML = '<i class="fas fa-window-minimize"></i> Background Timer';
+        startBtn.innerHTML = '<i class="fas fa-play"></i> Resume';
+        timePausedEl.textContent = 'Background timer';
+        if (timeInInput.value) {
+            timeStartedEl.textContent = timeInInput.value;
+        }
+        if (initialTimerStatus === 'running') {
+            timerRunning = true;
+            startTime = new Date();
+            currentTime = startTime;
+            startBtn.disabled = true;
+            pauseBtn.disabled = false;
+            stopBtn.disabled = false;
+            saveBtn.disabled = true;
+            timerInterval = setInterval(updateTimer, 1000);
+            updateTimer();
+        } else {
+            timerPaused = true;
+            startBtn.disabled = false;
+            pauseBtn.disabled = true;
+            stopBtn.disabled = false;
+            saveBtn.disabled = false;
+            renderElapsedTime(elapsedTime);
+        }
+    } else if (!isNaN(initialHours) && initialHours > 0) {
         elapsedTime = Math.round(initialHours * 3600000);
-        const hours = Math.floor(elapsedTime / 3600000);
-        const minutes = Math.floor((elapsedTime % 3600000) / 60000);
-        const seconds = Math.floor((elapsedTime % 60000) / 1000);
-
-        timerDisplay.textContent = 
-            (hours < 10 ? '0' + hours : hours) + ':' +
-            (minutes < 10 ? '0' + minutes : minutes) + ':' +
-            (seconds < 10 ? '0' + seconds : seconds);
-
-        timeElapsedEl.textContent = formatElapsedTime(Math.floor(elapsedTime / 1000));
-        billingHoursEl.textContent = initialHours.toFixed(2);
-        updateBillingAmount();
+        renderElapsedTime(elapsedTime);
         saveBtn.disabled = false;
         startBtn.innerHTML = '<i class="fas fa-play"></i> Resume';
         if (timeInInput.value) {
@@ -399,6 +429,11 @@ document.addEventListener('DOMContentLoaded', function() {
         // Validate that a client and task are selected
         if (!clientSelect.value || !document.getElementById('item').value) {
             alert('Please select a client and enter a task description before starting the timer.');
+            return;
+        }
+
+        if (backgroundTimer) {
+            submitBackgroundAction('resume');
             return;
         }
 
@@ -424,6 +459,10 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Pause timer
     pauseBtn.addEventListener('click', function() {
+        if (backgroundTimer) {
+            submitBackgroundAction('pause');
+            return;
+        }
         if (timerRunning) {
             clearInterval(timerInterval);
             currentTime = new Date();
@@ -450,6 +489,10 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Stop timer
     stopBtn.addEventListener('click', function() {
+        if (backgroundTimer) {
+            submitBackgroundAction('stop');
+            return;
+        }
         if (timerRunning || timerPaused) {
             clearInterval(timerInterval);
 
@@ -458,7 +501,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
             // Calculate final elapsed time
             if (timerRunning) {
-                elapsedTime += (endTime - currentTime);
+                elapsedTime += (endTime - startTime);
             }
 
             timerRunning = false;
@@ -476,6 +519,21 @@ document.addEventListener('DOMContentLoaded', function() {
             billingHoursEl.textContent = hours;
             updateBillingAmount();
         }
+    });
+
+    backgroundBtn.addEventListener('click', function() {
+        if (!clientSelect.value || !itemInput.value) {
+            alert('Please select a client and enter a task description before starting the timer.');
+            return;
+        }
+        const now = new Date();
+        if (!timeInInput.value) {
+            timeInInput.value = formatTimeHHMM(now);
+            timeStartedEl.textContent = now.toLocaleTimeString();
+        }
+        timeOutInput.value = formatTimeHHMM(now);
+        totalHoursInput.value = (getCurrentElapsedMilliseconds() / 3600000).toFixed(2);
+        submitBackgroundAction('start');
     });
 
     // Update timer display
@@ -502,6 +560,92 @@ document.addEventListener('DOMContentLoaded', function() {
         totalHoursInput.value = currentHours;
         timeOutInput.value = formatTimeHHMM(currentTime);
         updateBillingAmount();
+    }
+
+    function renderElapsedTime(totalElapsed) {
+        const hours = Math.floor(totalElapsed / 3600000);
+        const minutes = Math.floor((totalElapsed % 3600000) / 60000);
+        const seconds = Math.floor((totalElapsed % 60000) / 1000);
+        timerDisplay.textContent =
+            (hours < 10 ? '0' + hours : hours) + ':' +
+            (minutes < 10 ? '0' + minutes : minutes) + ':' +
+            (seconds < 10 ? '0' + seconds : seconds);
+        timeElapsedEl.textContent = formatElapsedTime(Math.floor(totalElapsed / 1000));
+        const hoursValue = (totalElapsed / 3600000).toFixed(2);
+        billingHoursEl.textContent = hoursValue;
+        totalHoursInput.value = hoursValue;
+        updateBillingAmount();
+    }
+
+    function getCurrentElapsedMilliseconds() {
+        return elapsedTime + (timerRunning ? Date.now() - startTime.getTime() : 0);
+    }
+
+    async function submitBackgroundAction(action) {
+        if (backgroundRequestPending) {
+            return;
+        }
+        backgroundRequestPending = true;
+        if (action === 'start') {
+            backgroundBtn.disabled = true;
+        }
+        const formData = new FormData(timerForm);
+        formData.set('action', action);
+        if (action === 'start') {
+            formData.set('elapsed_seconds', Math.floor(getCurrentElapsedMilliseconds() / 1000));
+        }
+        if (action === 'pause' || action === 'stop') {
+            timeOutInput.value = formatTimeHHMM(new Date());
+            formData.set('time_out', timeOutInput.value);
+        }
+        try {
+            const response = await fetch('{{ url_for("background_timer") }}', {
+                method: 'POST',
+                body: formData
+            });
+            const result = await response.json();
+            if (!response.ok) {
+                throw new Error(result.error || 'Unable to update the background timer');
+            }
+            applyBackgroundTimerState(result);
+        } catch (error) {
+            if (!backgroundTimer) {
+                backgroundBtn.disabled = false;
+            }
+            alert(error.message);
+        } finally {
+            backgroundRequestPending = false;
+        }
+    }
+
+    function applyBackgroundTimerState(state) {
+        if (timerInterval) {
+            clearInterval(timerInterval);
+        }
+        backgroundTimer = true;
+        entryIdInput.value = state.entry_id;
+        elapsedTime = state.elapsed_seconds * 1000;
+        timerStatusInput.value = state.status;
+        elapsedSecondsInput.value = state.elapsed_seconds;
+        timeInInput.value = state.time_in;
+        timeOutInput.value = state.time_out;
+        totalHoursInput.value = state.total_hours.toFixed(2);
+        timerRunning = state.status === 'running';
+        timerPaused = state.status === 'paused';
+        startBtn.disabled = timerRunning;
+        startBtn.innerHTML = '<i class="fas fa-play"></i> ' + (state.status === 'stopped' ? 'Start' : 'Resume');
+        pauseBtn.disabled = !timerRunning;
+        stopBtn.disabled = state.status === 'stopped';
+        saveBtn.disabled = timerRunning;
+        backgroundBtn.disabled = true;
+        backgroundBtn.innerHTML = '<i class="fas fa-window-minimize"></i> Background Timer';
+        if (timerRunning) {
+            startTime = new Date();
+            currentTime = startTime;
+            timerInterval = setInterval(updateTimer, 1000);
+        }
+        renderElapsedTime(elapsedTime);
+        timePausedEl.textContent = timerPaused ? 'Background timer paused' : 'Background timer';
     }
 
     // Update billing amount based on hours and rate

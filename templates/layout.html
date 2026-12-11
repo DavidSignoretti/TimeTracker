@@ -1,86 +1,128 @@
 <!DOCTYPE html>
-<html lang="en" data-bs-theme="dark">
+<html lang="en" data-bs-theme="{{ 'light' if (current_theme or 'outlook') == 'outlook' else 'dark' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Time Tracker & Invoicing{% endblock %}</title>
-    <link rel="stylesheet" href="https://cdn.replit.com/agent/bootstrap-agent-dark-theme.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/custom.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme-' + (current_theme or 'nord') + '.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme-' + (current_theme or 'outlook') + '.css') }}">
 </head>
 <body>
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
-        <div class="container">
+    <div class="app-shell">
+        <header class="app-topbar">
+            <div class="app-topbar-start">
+                <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="Toggle navigation" aria-controls="appSidebar" aria-expanded="true">
+                    <i class="fas fa-bars" aria-hidden="true"></i>
+                </button>
             {% if current_company %}
             <h5 class="navbar-brand h5 mb-0">{{ current_company.company_name }}</h5>
+            {% else %}
+            <h5 class="navbar-brand h5 mb-0">Time Tracker &amp; Invoicing</h5>
             {% endif %}
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav me-auto">
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('companies') }}">Companies</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('dashboard') }}">Dashboard</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('calendar') }}">Calendar</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('clients') }}">Clients</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('time_entries') }}">Time Entries</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('quotes') }}">Quotes</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('invoices') }}">Invoices</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('tasks') }}">Tasks</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('reports') }}">Reports</a>
-                    </li>
-                </ul>
-                <ul class="navbar-nav">
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('company_settings') }}">
-                            <i class="fas fa-cog"></i> Settings
-                        </a>
-                    </li>
-                </ul>
+            </div>
+            <div class="app-topbar-actions">
+                <div class="dropdown theme-switcher">
+                    <button class="topbar-action topbar-theme-toggle" id="themeMenuButton" type="button" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false" aria-label="Appearance" title="Appearance">
+                        <i class="fas fa-palette" aria-hidden="true"></i>
+                        <span class="theme-indicator-label">{{ (current_theme or 'outlook')|title }}</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end theme-menu" aria-labelledby="themeMenuButton">
+                        <li><h6 class="dropdown-header">Appearance</h6></li>
+                        {% for option in [('outlook', 'Outlook'), ('nord', 'Nord'), ('dracula', 'Dracula')] %}
+                        <li>
+                            <form method="post" action="{{ url_for('set_theme') }}">
+                                <input type="hidden" name="theme" value="{{ option[0] }}">
+                                <input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
+                                <button type="submit" class="dropdown-item theme-menu-item">
+                                    <i class="fas fa-check theme-menu-check{{ '' if (current_theme or 'outlook') == option[0] else ' invisible' }}" aria-hidden="true"></i>
+                                    {{ option[1] }}
+                                </button>
+                            </form>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                <a class="topbar-action topbar-settings" href="{{ url_for('company_settings') }}" aria-label="Company settings" title="Settings">
+                    <i class="fas fa-cog" aria-hidden="true"></i>
+                </a>
+            </div>
+        </header>
+
+        <div class="app-body">
+            <aside class="app-sidebar" id="appSidebar" aria-label="Main navigation">
+                <nav class="app-sidebar-nav">
+                    <a class="app-nav-link{{ ' active' if request.endpoint in ['companies', 'select_company'] else '' }}" href="{{ url_for('companies') }}" title="Companies" aria-label="Companies">
+                        <i class="fas fa-building" aria-hidden="true"></i><span class="sidebar-label">Companies</span>
+                    </a>
+                    <a class="app-nav-link{{ ' active' if request.endpoint == 'dashboard' else '' }}" href="{{ url_for('dashboard') }}" title="Dashboard" aria-label="Dashboard">
+                        <i class="fas fa-tachometer-alt" aria-hidden="true"></i><span class="sidebar-label">Dashboard</span>
+                    </a>
+                    <a class="app-nav-link{{ ' active' if request.endpoint == 'calendar' else '' }}" href="{{ url_for('calendar') }}" title="Calendar" aria-label="Calendar">
+                        <i class="fas fa-calendar-alt" aria-hidden="true"></i><span class="sidebar-label">Calendar</span>
+                    </a>
+                    <a class="app-nav-link{{ ' active' if request.endpoint in ['clients', 'add_client', 'edit_client'] else '' }}" href="{{ url_for('clients') }}" title="Clients" aria-label="Clients">
+                        <i class="fas fa-users" aria-hidden="true"></i><span class="sidebar-label">Clients</span>
+                    </a>
+                    <a class="app-nav-link{{ ' active' if request.endpoint in ['time_entries', 'add_time_entry', 'edit_time_entry'] else '' }}" href="{{ url_for('time_entries') }}" title="Time Entries" aria-label="Time Entries">
+                        <i class="fas fa-clock" aria-hidden="true"></i><span class="sidebar-label">Time Entries</span>
+                    </a>
+                    <a class="app-nav-link{{ ' active' if request.endpoint in ['quotes', 'add_quote', 'edit_quote', 'view_quote'] else '' }}" href="{{ url_for('quotes') }}" title="Quotes" aria-label="Quotes">
+                        <i class="fas fa-file-alt" aria-hidden="true"></i><span class="sidebar-label">Quotes</span>
+                    </a>
+                    <a class="app-nav-link{{ ' active' if request.endpoint in ['invoices', 'add_invoice', 'edit_invoice', 'view_invoice'] else '' }}" href="{{ url_for('invoices') }}" title="Invoices" aria-label="Invoices">
+                        <i class="fas fa-file-invoice-dollar" aria-hidden="true"></i><span class="sidebar-label">Invoices</span>
+                    </a>
+                    <a class="app-nav-link{{ ' active' if request.endpoint in ['tasks', 'add_task', 'edit_task'] else '' }}" href="{{ url_for('tasks') }}" title="Tasks" aria-label="Tasks">
+                        <i class="fas fa-tasks" aria-hidden="true"></i><span class="sidebar-label">Tasks</span>
+                    </a>
+                    <a class="app-nav-link{{ ' active' if request.endpoint in ['projects', 'add_project', 'edit_project'] else '' }}" href="{{ url_for('projects') }}" title="Projects" aria-label="Projects">
+                        <i class="fas fa-folder-open" aria-hidden="true"></i><span class="sidebar-label">Projects</span>
+                    </a>
+                    <a class="app-nav-link{{ ' active' if request.endpoint in ['additional_costs', 'add_additional_cost', 'edit_additional_cost'] else '' }}" href="{{ url_for('additional_costs') }}" title="Additional Costs" aria-label="Additional Costs">
+                        <i class="fas fa-receipt" aria-hidden="true"></i><span class="sidebar-label">Additional Costs</span>
+                    </a>
+                    <a class="app-nav-link{{ ' active' if request.endpoint == 'reports' else '' }}" href="{{ url_for('reports') }}" title="Reports" aria-label="Reports">
+                        <i class="fas fa-chart-bar" aria-hidden="true"></i><span class="sidebar-label">Reports</span>
+                    </a>
+                </nav>
+                <div class="app-sidebar-bottom">
+                    <a class="app-nav-link{{ ' active' if request.endpoint == 'company_settings' else '' }}" href="{{ url_for('company_settings') }}" title="Settings" aria-label="Settings">
+                        <i class="fas fa-cog" aria-hidden="true"></i><span class="sidebar-label">Settings</span>
+                    </a>
+                </div>
+            </aside>
+            <button class="app-sidebar-backdrop" id="sidebarBackdrop" type="button" aria-label="Close navigation"></button>
+
+            <div class="app-content-shell">
+                <main class="app-main">
+                    <div class="container-fluid app-page-content">
+                        {% with messages = get_flashed_messages(with_categories=true) %}
+                            {% if messages %}
+                                {% for category, message in messages %}
+                                    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                                        {{ message }}
+                                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                                    </div>
+                                {% endfor %}
+                            {% endif %}
+                        {% endwith %}
+
+                        {% block content %}{% endblock %}
+                    </div>
+
+                    <footer class="footer py-3">
+                        <div class="container-fluid text-center">
+                            <span class="text-muted">Time Tracker &amp; Invoicing &copy; {{ current_year() }}</span>
+                        </div>
+                    </footer>
+                </main>
             </div>
         </div>
-    </nav>
-
-    <div class="container">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                {% for category, message in messages %}
-                    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
-                        {{ message }}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                    </div>
-                {% endfor %}
-            {% endif %}
-        {% endwith %}
-
-        {% block content %}{% endblock %}
     </div>
 
-    <footer class="footer mt-5 py-3 bg-dark">
-        <div class="container text-center">
-            <span class="text-muted">Time Tracker & Invoicing &copy; {{ current_year() }}</span>
-        </div>
-    </footer>
-
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@3.7.0/dist/chart.min.js"></script>
     <script src="{{ url_for('static', filename='js/scripts.js') }}"></script>
     {% block scripts %}{% endblock %}

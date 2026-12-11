@@ -1,0 +1,42 @@
+{% extends 'layout.html' %}
+
+{% block title %}{{ 'Edit' if project else 'Add' }} Project - Time Tracker{% endblock %}
+
+{% block content %}
+<h1><i class="fas fa-project-diagram"></i> {{ 'Edit' if project else 'Add' }} Project</h1>
+<form method="post" class="card mt-4">
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label" for="client_id">Client *</label>
+                <select class="form-select" id="client_id" name="client_id" required>
+                    <option value="">Select a client</option>
+                    {% for client in clients %}
+                    <option value="{{ client.id }}" {% if project and project.client_id == client.id %}selected{% endif %}>{{ client.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="name">Project Name</label>
+                <input class="form-control" id="name" name="name" value="{{ project.name if project else '' }}">
+            </div>
+            <div class="col-12">
+                <label class="form-label" for="description">Description</label>
+                <textarea class="form-control" id="description" name="description" rows="3">{{ project.description if project else '' }}</textarea>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="start_date">Start Date</label>
+                <input type="datetime-local" class="form-control" id="start_date" name="start_date" value="{{ project.start_date.strftime('%Y-%m-%dT%H:%M') if project and project.start_date else '' }}">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="end_date">End Date</label>
+                <input type="datetime-local" class="form-control" id="end_date" name="end_date" value="{{ project.end_date.strftime('%Y-%m-%dT%H:%M') if project and project.end_date else '' }}">
+            </div>
+        </div>
+        <div class="text-end mt-4">
+            <a href="{{ url_for('projects') }}" class="btn btn-secondary">Cancel</a>
+            <button class="btn btn-primary" type="submit">Save Project</button>
+        </div>
+    </div>
+</form>
+{% endblock %}

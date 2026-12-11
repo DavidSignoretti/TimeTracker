@@ -17,7 +17,9 @@ def get_expected_tables():
         models.Task,
         models.Quote,
         models.CompanySettings,
-        models.CalendarEvent
+        models.CalendarEvent,
+        models.Project,
+        models.AdditionalCost,
     ]
     
     # Extract table info from each model
@@ -143,10 +145,19 @@ def fix_schema(db_path):
             for column_name in missing_columns:
                 column_info = expected_columns[column_name]
                 column_type = column_info['type']
-                
+                nullable = column_info['nullable']
+                default_clause = ""
+                if column_type == 'BOOLEAN':
+                    default_clause = "DEFAULT 0"
+                elif column_type in ('INTEGER', 'FLOAT'):
+                    default_clause = "DEFAULT 0"
+                elif nullable == "NOT NULL":
+                    default_clause = "DEFAULT ''"
+
+                constraint = f"{nullable} {default_clause}".strip()
                 print(f"Adding missing column '{column_name}' to table '{table_name}'")
                 try:
-                    cursor.execute(f"ALTER TABLE {table_name} ADD COLUMN {column_name} {column_type} {column_info['nullable']}")
+                    cursor.execute(f"ALTER TABLE {table_name} ADD COLUMN {column_name} {column_type} {constraint}".strip())
                 except sqlite3.OperationalError as e:
                     print(f"Error adding column: {e}")
         
@@ -157,8 +168,10 @@ def fix_schema(db_path):
         return validate_schema(db_path)
 
 if __name__ == "__main__":
-    # Check both database files
+    # Check database files
     db_paths = [
+        os.path.join('instance', 'dev', 'timetracker.db'),
+        os.path.join('instance', 'prod', 'timetracker.db'),
         os.path.join('instance', 'database.sqlite'),
         os.path.join('instance', 'timetracker.db')
     ]

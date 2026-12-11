@@ -1,0 +1,23 @@
+{% extends 'layout.html' %}
+
+{% block title %}Projects - Time Tracker{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="fas fa-project-diagram"></i> Projects</h1>
+    <a href="{{ url_for('add_project') }}" class="btn btn-primary"><i class="fas fa-plus"></i> Add Project</a>
+</div>
+<form class="card card-body mb-4 row g-3" method="get">
+    <div class="col-md-4"><label class="form-label">Client</label><select class="form-select" name="client_id">
+        <option value="">All Clients</option>{% for client in clients %}<option value="{{ client.id }}" {% if selected_client_id == client.id %}selected{% endif %}>{{ client.name }}</option>{% endfor %}
+    </select></div>
+    <div class="col-md-3"><label class="form-label">Start date from</label><input class="form-control" type="datetime-local" name="start_date" value="{{ start_date or '' }}"></div>
+    <div class="col-md-3"><label class="form-label">End date to</label><input class="form-control" type="datetime-local" name="end_date" value="{{ end_date or '' }}"></div>
+    <div class="col-md-2 d-flex align-items-end"><button class="btn btn-primary w-100">Filter</button></div>
+</form>
+{% if projects %}
+<div class="table-responsive"><table class="table table-hover"><thead><tr><th>Name</th><th>Client</th><th>Start</th><th>End</th><th>Actions</th></tr></thead><tbody>
+{% for project in projects %}<tr><td><strong>{{ project.name or '(Unnamed project)' }}</strong>{% if project.description %}<br><small>{{ project.description }}</small>{% endif %}</td><td>{{ project.client.name }}</td><td>{{ project.start_date.strftime('%Y-%m-%d %H:%M') if project.start_date else '-' }}</td><td>{{ project.end_date.strftime('%Y-%m-%d %H:%M') if project.end_date else '-' }}</td><td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('edit_project', project_id=project.id) }}"><i class="fas fa-edit"></i></a> <form class="d-inline" method="post" action="{{ url_for('delete_project', project_id=project.id) }}"><button class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this project?')"><i class="fas fa-trash"></i></button></form></td></tr>{% endfor %}
+</tbody></table></div>
+{% else %}<div class="alert alert-info">No projects found.</div>{% endif %}
+{% endblock %}

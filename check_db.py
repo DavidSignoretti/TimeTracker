@@ -39,8 +39,10 @@ def check_database(db_path):
         print(f"SQLite error: {e}")
 
 if __name__ == "__main__":
-    # Check both database files
+    # Check database files
     db_paths = [
+        os.path.join('instance', 'dev', 'timetracker.db'),
+        os.path.join('instance', 'prod', 'timetracker.db'),
         os.path.join('instance', 'database.sqlite'),
         os.path.join('instance', 'timetracker.db')
     ]

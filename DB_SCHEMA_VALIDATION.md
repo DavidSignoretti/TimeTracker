@@ -10,7 +10,7 @@ The TimeTracker application uses SQLite databases to store data. The schema vali
 
 The application uses the following database files:
 
-- `instance/timetracker.db`: The main database file used by the application
+- `instance/dev/timetracker.db`: The main database file used by the application
 - `instance/database.sqlite`: An alternative database file (not actively used)
 
 ## Schema Validation

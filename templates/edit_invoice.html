@@ -1,0 +1,95 @@
+{% extends 'layout.html' %}
+
+{% block title %}Edit Invoice {{ invoice.invoice_number }} - Time Tracker & Invoicing{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h1><i class="fas fa-file-invoice"></i> Edit Invoice #{{ invoice.invoice_number }}</h1>
+        <p class="text-muted">Select the services and additional costs that should remain on this invoice.</p>
+    </div>
+</div>
+
+<form method="post" action="{{ url_for('edit_invoice', invoice_id=invoice.id) }}">
+    <div class="card mb-4">
+        <div class="card-header"><h4>Services</h4></div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr><th></th><th>Date</th><th>Description</th><th>Location</th><th>Hours</th><th>Rate</th><th>Amount</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for entry in invoice.time_entries %}
+                        <tr>
+                            <td><input class="form-check-input" type="checkbox" name="time_entries" value="{{ entry.id }}" checked></td>
+                            <td>{{ entry.date.strftime('%Y-%m-%d') }}</td>
+                            <td>{{ entry.item }}</td>
+                            <td>{{ entry.location or '' }}</td>
+                            <td>{{ entry.total_hours }}</td>
+                            <td>${{ '%.2f'|format(entry.hourly_rate) }}</td>
+                            <td>${{ '%.2f'|format(entry.total_hours * entry.hourly_rate) }}</td>
+                        </tr>
+                        {% endfor %}
+                        {% for entry in available_entries %}
+                        <tr class="table-light">
+                            <td><input class="form-check-input" type="checkbox" name="time_entries" value="{{ entry.id }}"></td>
+                            <td>{{ entry.date.strftime('%Y-%m-%d') }}</td>
+                            <td>{{ entry.item }}</td>
+                            <td>{{ entry.location or '' }}</td>
+                            <td>{{ entry.total_hours }}</td>
+                            <td>${{ '%.2f'|format(entry.hourly_rate) }}</td>
+                            <td>${{ '%.2f'|format(entry.total_hours * entry.hourly_rate) }}</td>
+                        </tr>
+                        {% else %}
+                            {% if not invoice.time_entries %}<tr><td colspan="7" class="text-muted">No available services.</td></tr>{% endif %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header"><h4>Additional Costs</h4></div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr><th></th><th>Type</th><th>Item</th><th>Units</th><th>Unit Cost</th><th>Amount</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for cost in invoice.additional_costs %}
+                        <tr>
+                            <td><input class="form-check-input" type="checkbox" name="additional_costs" value="{{ cost.id }}" checked></td>
+                            <td>{{ cost.type }}</td>
+                            <td>{{ cost.item }}</td>
+                            <td>{{ cost.number_of_units }}</td>
+                            <td>${{ '%.2f'|format(cost.cost_per_unit) }}</td>
+                            <td>${{ '%.2f'|format(cost.total) }}</td>
+                        </tr>
+                        {% endfor %}
+                        {% for cost in available_costs %}
+                        <tr class="table-light">
+                            <td><input class="form-check-input" type="checkbox" name="additional_costs" value="{{ cost.id }}"></td>
+                            <td>{{ cost.type }}</td>
+                            <td>{{ cost.item }}</td>
+                            <td>{{ cost.number_of_units }}</td>
+                            <td>${{ '%.2f'|format(cost.cost_per_unit) }}</td>
+                            <td>${{ '%.2f'|format(cost.total) }}</td>
+                        </tr>
+                        {% else %}
+                            {% if not invoice.additional_costs %}<tr><td colspan="6" class="text-muted">No available additional costs.</td></tr>{% endif %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="text-end mb-4">
+        <a href="{{ url_for('view_invoice', invoice_id=invoice.id) }}" class="btn btn-secondary">Cancel</a>
+        <button type="submit" class="btn btn-primary">Save Invoice Items</button>
+    </div>
+</form>
+{% endblock %}

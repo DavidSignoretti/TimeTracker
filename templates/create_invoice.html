@@ -25,6 +25,15 @@
                             </select>
                         </div>
                         <div class="col-md-6">
+                            <label for="project_id" class="form-label">Project (optional)</label>
+                            <select class="form-select" id="project_id" name="project_id">
+                                <option value="">All Projects</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
                             <label for="date_issued" class="form-label">Issue Date *</label>
                             <input type="date" class="form-control" id="date_issued" name="date_issued" value="{{ current_year() }}-05-17" required>
                         </div>
@@ -68,6 +77,11 @@
                             </div>
                         </div>
                     </div>
+
+                    <div class="card mt-4 mb-4">
+                        <div class="card-header"><h5 class="mb-0">Additional Costs</h5></div>
+                        <div class="card-body"><div class="alert alert-info" id="noCostsMessage">Select a client to view uninvoiced additional costs.</div><div id="costsTableContainer" class="d-none"><table class="table"><thead><tr><th></th><th>Type</th><th>Item</th><th>Units</th><th>Unit Cost</th><th>Total</th></tr></thead><tbody id="costsTableBody"></tbody></table></div></div>
+                    </div>
                     
                     <div class="row mb-3">
                         <div class="col-md-12">
@@ -79,7 +93,7 @@
                     <div class="row">
                         <div class="col-md-6">
                             <div class="alert alert-warning" id="noEntriesSelectedWarning" style="display: none;">
-                                Please select at least one time entry to create an invoice.
+                                Please select at least one time entry or additional cost to create an invoice.
                             </div>
                         </div>
                         <div class="col-md-6 text-end">
@@ -98,6 +112,7 @@
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const clientSelect = document.getElementById('client_id');
+    const projectSelect = document.getElementById('project_id');
     const entriesTableContainer = document.getElementById('entriesTableContainer');
     const entriesTableBody = document.getElementById('entriesTableBody');
     const noEntriesMessage = document.getElementById('noEntriesMessage');
@@ -105,28 +120,41 @@ document.addEventListener('DOMContentLoaded', function() {
     const createInvoiceBtn = document.getElementById('createInvoiceBtn');
     const noEntriesSelectedWarning = document.getElementById('noEntriesSelectedWarning');
     const invoiceForm = document.getElementById('invoiceForm');
+    const costsTableContainer = document.getElementById('costsTableContainer');
+    const costsTableBody = document.getElementById('costsTableBody');
+    const noCostsMessage = document.getElementById('noCostsMessage');
     
-    // Load time entries when client changes
+    // Load invoice items when client or project changes
     clientSelect.addEventListener('change', function() {
         const clientId = this.value;
+        loadProjects(clientId);
         
         if (!clientId) {
-            entriesTableContainer.classList.add('d-none');
-            noEntriesMessage.classList.remove('d-none');
-            noEntriesMessage.textContent = 'Please select a client to view unbilled time entries.';
+            resetInvoiceItems();
             return;
         }
-        
-        // Show loading message
+
+        loadInvoiceItems(clientId);
+    });
+
+    projectSelect.addEventListener('change', function() {
+        if (clientSelect.value) {
+            loadInvoiceItems(clientSelect.value);
+        } else {
+            resetInvoiceItems();
+        }
+    });
+
+    async function loadInvoiceItems(clientId) {
+        const projectId = projectSelect.value;
+        loadAdditionalCosts(clientId, projectId);
         noEntriesMessage.textContent = 'Loading time entries...';
         noEntriesMessage.classList.remove('d-none');
         entriesTableContainer.classList.add('d-none');
-        
-        // Fetch unbilled entries for this client
-        fetch(`/get_unbilled_entries/${clientId}`)
+
+        fetch(`/get_unbilled_entries/${clientId}?project_id=${encodeURIComponent(projectId)}`)
             .then(response => response.json())
             .then(data => {
-                // Clear existing entries
                 entriesTableBody.innerHTML = '';
                 
                 if (data.length === 0) {
@@ -136,7 +164,6 @@ document.addEventListener('DOMContentLoaded', function() {
                     return;
                 }
                 
-                // Populate table with entries
                 data.forEach(entry => {
                     const row = document.createElement('tr');
                     row.innerHTML = `
@@ -153,14 +180,9 @@ document.addEventListener('DOMContentLoaded', function() {
                     entriesTableBody.appendChild(row);
                 });
                 
-                // Show the table
                 noEntriesMessage.classList.add('d-none');
                 entriesTableContainer.classList.remove('d-none');
-                
-                // Reset select all checkbox
                 selectAllCheckbox.checked = false;
-                
-                // Attach event listeners to checkboxes
                 attachCheckboxListeners();
             })
             .catch(error => {
@@ -169,7 +191,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 noEntriesMessage.classList.remove('d-none');
                 entriesTableContainer.classList.add('d-none');
             });
-    });
+    }
     
     // Select all entries
     selectAllCheckbox.addEventListener('change', function() {
@@ -183,7 +205,8 @@ document.addEventListener('DOMContentLoaded', function() {
     invoiceForm.addEventListener('submit', function(event) {
         const selectedEntries = document.querySelectorAll('.entry-checkbox:checked');
         
-        if (selectedEntries.length === 0) {
+        const selectedCosts = document.querySelectorAll('.cost-checkbox:checked');
+        if (selectedEntries.length === 0 && selectedCosts.length === 0) {
             event.preventDefault();
             noEntriesSelectedWarning.style.display = 'block';
             window.scrollTo(0, noEntriesSelectedWarning.offsetTop - 100);
@@ -191,19 +214,57 @@ document.addEventListener('DOMContentLoaded', function() {
     });
     
     function attachCheckboxListeners() {
-        // Update "select all" checkbox when individual checkboxes change
         const checkboxes = document.querySelectorAll('.entry-checkbox');
         checkboxes.forEach(checkbox => {
             checkbox.addEventListener('change', function() {
                 const allChecked = document.querySelectorAll('.entry-checkbox:checked').length === checkboxes.length;
                 selectAllCheckbox.checked = allChecked;
                 
-                // Hide warning if any checkbox is checked
-                if (document.querySelectorAll('.entry-checkbox:checked').length > 0) {
+                if (document.querySelectorAll('.entry-checkbox:checked, .cost-checkbox:checked').length > 0) {
                     noEntriesSelectedWarning.style.display = 'none';
                 }
             });
         });
+    }
+
+    function resetInvoiceItems() {
+        entriesTableBody.innerHTML = '';
+        costsTableBody.innerHTML = '';
+        entriesTableContainer.classList.add('d-none');
+        costsTableContainer.classList.add('d-none');
+        noEntriesMessage.textContent = 'Please select a client to view unbilled time entries.';
+        noEntriesMessage.classList.remove('d-none');
+        noCostsMessage.textContent = 'Select a client to view uninvoiced additional costs.';
+        noCostsMessage.classList.remove('d-none');
+        selectAllCheckbox.checked = false;
+    }
+
+    async function loadAdditionalCosts(clientId, projectId = '') {
+        costsTableBody.innerHTML = '';
+        costsTableContainer.classList.add('d-none');
+        if (!clientId) { noCostsMessage.textContent = 'Select a client to view uninvoiced additional costs.'; return; }
+        const response = await fetch(`/get_unbilled_additional_costs/${clientId}?project_id=${encodeURIComponent(projectId)}`);
+        const data = response.ok ? await response.json() : [];
+        if (!data.length) { noCostsMessage.textContent = 'No uninvoiced additional costs found for this client.'; return; }
+        noCostsMessage.classList.add('d-none');
+        data.forEach(cost => {
+            costsTableBody.insertAdjacentHTML('beforeend', `<tr><td><input class="form-check-input cost-checkbox" type="checkbox" name="additional_costs" value="${cost.id}"></td><td>${cost.type}</td><td>${cost.item}</td><td>${cost.number_of_units}</td><td>${cost.cost_per_unit}</td><td>${cost.amount}</td></tr>`);
+        });
+        costsTableContainer.classList.remove('d-none');
+        document.querySelectorAll('.cost-checkbox').forEach(checkbox => {
+            checkbox.addEventListener('change', function() {
+                if (this.checked) noEntriesSelectedWarning.style.display = 'none';
+            });
+        });
+    }
+
+    async function loadProjects(clientId) {
+        projectSelect.innerHTML = '<option value="">All Projects</option>';
+        if (!clientId) return;
+        const response = await fetch(`/clients/${clientId}/projects`);
+        if (response.ok) {
+            (await response.json()).forEach(project => projectSelect.add(new Option(project.name, project.id)));
+        }
     }
 });
 </script>

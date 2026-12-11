@@ -50,6 +50,10 @@
                             <option value="not_invoiced">Not Invoiced</option>
                         </select>
                     </div>
+                    <div class="col-md-3">
+                        <label for="projectFilter" class="form-label">Project</label>
+                        <select class="form-select" id="projectFilter" name="project_id"><option value="">All Projects</option>{% for project in projects %}<option value="{{ project.id }}" {% if selected_project_id == project.id %}selected{% endif %}>{{ project.name or '(Unnamed project)' }}</option>{% endfor %}</select>
+                    </div>
                     <div class="col-12 text-end">
                         <button type="submit" class="btn btn-primary">Apply Filters</button>
                         <button type="button" class="btn btn-secondary" id="clearFilters">Clear Filters</button>
@@ -67,11 +71,13 @@
                 <tr>
                     <th>Date</th>
                     <th>Client</th>
+                    <th>Project</th>
                     <th>Item/Task</th>
                     <th>Location</th>
                     <th>Time In</th>
                     <th>Time Out</th>
                     <th>Hours</th>
+                    <th>Status</th>
                     <th>Rate</th>
                     <th>Amount</th>
                     <th>Invoice</th>
@@ -83,6 +89,7 @@
                 <tr>
                     <td>{{ entry.date.strftime('%Y-%m-%d') }}</td>
                     <td>{{ entry.client.name }}</td>
+                    <td>{{ entry.project.name if entry.project else '-' }}</td>
                     <td>
                         {{ entry.item }}
                         {% if entry.task %}
@@ -97,6 +104,14 @@
                     <td>{{ entry.time_in.strftime('%H:%M') }}</td>
                     <td>{{ entry.time_out.strftime('%H:%M') }}</td>
                     <td>{{ entry.total_hours }}</td>
+                    <td>
+                        {% set status_class = 'bg-success' if entry.timer_status == 'running' else ('bg-warning text-dark' if entry.timer_status == 'paused' else 'bg-secondary') %}
+                        {% if entry.timer_status in ('running', 'paused') %}
+                            <a href="{{ url_for('timer', resume_entry_id=entry.id) }}" class="badge {{ status_class }} text-decoration-none">{{ entry.timer_status|capitalize }}</a>
+                        {% else %}
+                            <span class="badge {{ status_class }}">{{ entry.timer_status|capitalize }}</span>
+                        {% endif %}
+                    </td>
                     <td>${{ entry.hourly_rate|round(2) }}</td>
                     <td>${{ (entry.total_hours * entry.hourly_rate)|round(2) }}</td>
                     <td>
@@ -164,6 +179,7 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('dateFrom').value = '';
         document.getElementById('dateTo').value = '';
         document.getElementById('invoiceStatus').value = '';
+        document.getElementById('projectFilter').value = '';
         document.getElementById('filterForm').submit();
     });
     

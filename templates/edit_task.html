@@ -29,6 +29,12 @@
                             </select>
                         </div>
                     </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="project_id" class="form-label">Project</label>
+                            <select class="form-select" id="project_id" name="project_id"><option value="">No project</option>{% for project in projects %}<option value="{{ project.id }}" {% if task.project_id == project.id %}selected{% endif %}>{{ project.name or '(Unnamed project)' }}</option>{% endfor %}</select>
+                        </div>
+                    </div>
                     
                     <div class="row mb-3">
                         <div class="col-md-12">
@@ -78,3 +84,13 @@
     </div>
 </div>
 {% endblock %}
+{% block scripts %}<script>
+const clientSelect = document.getElementById('client_id');
+const projectSelect = document.getElementById('project_id');
+clientSelect.addEventListener('change', async () => {
+    projectSelect.innerHTML = '<option value="">No project</option>';
+    if (!clientSelect.value) return;
+    const response = await fetch(`/clients/${clientSelect.value}/projects`);
+    if (response.ok) (await response.json()).forEach(project => projectSelect.add(new Option(project.name, project.id)));
+});
+</script>{% endblock %}
