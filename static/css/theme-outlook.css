@@ -1,0 +1,376 @@
+/**
+ * Microsoft Outlook-inspired Fluent theme
+ */
+
+:root {
+    --primary-color: #0078D4;
+    --secondary-color: #0F6CBD;
+    --accent-color: #106EBE;
+    --background-color: #FAF9F8;
+    --surface-color: #FFFFFF;
+    --text-color: #201F1E;
+    --text-muted: #605E5C;
+    --border-color: #EDEBE9;
+    --success-color: #107C10;
+    --warning-color: #F7630C;
+    --danger-color: #D13438;
+    --info-color: #0F6CBD;
+    --sidebar-bg: #F3F2F1;
+    --sidebar-hover: #EDEBE9;
+    --sidebar-text: #323130;
+    --sidebar-border: #E1DFDD;
+    --sidebar-active-bg: #E1EFFA;
+    --sidebar-active-text: #004578;
+    --topbar-bg: #0078D4;
+    --topbar-text: #FFFFFF;
+    --bs-primary: #0F6CBD;
+    --bs-primary-rgb: 15, 108, 189;
+    --bs-body-bg: #FAF9F8;
+    --bs-body-color: #201F1E;
+    --bs-border-color: #EDEBE9;
+    color-scheme: light;
+}
+
+body {
+    background-color: var(--background-color) !important;
+    color: var(--text-color) !important;
+}
+
+.bg-primary {
+    background-color: var(--primary-color) !important;
+}
+
+.bg-secondary,
+.bg-dark {
+    background-color: var(--surface-color) !important;
+    color: var(--text-color) !important;
+}
+
+.bg-light {
+    background-color: #F3F2F1 !important;
+    color: var(--text-color) !important;
+}
+
+.card-footer.bg-dark,
+.card-header.bg-dark {
+    background-color: #F3F2F1 !important;
+}
+
+.border-secondary {
+    border-color: var(--border-color) !important;
+}
+
+.btn-primary {
+    background-color: var(--secondary-color) !important;
+    border-color: var(--secondary-color) !important;
+    color: #FFFFFF !important;
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+    background-color: var(--accent-color) !important;
+    border-color: var(--accent-color) !important;
+}
+
+.btn-secondary {
+    background-color: #F3F2F1 !important;
+    border-color: #C8C6C4 !important;
+    color: var(--text-color) !important;
+}
+
+.btn-outline-primary {
+    border-color: var(--secondary-color) !important;
+    color: var(--secondary-color) !important;
+}
+
+.btn-outline-primary:hover {
+    background-color: var(--secondary-color) !important;
+    color: #FFFFFF !important;
+}
+
+.btn-success {
+    background-color: var(--success-color) !important;
+    border-color: var(--success-color) !important;
+}
+
+.btn-info {
+    background-color: var(--info-color) !important;
+    border-color: var(--info-color) !important;
+    color: #FFFFFF !important;
+}
+
+.btn-outline-info {
+    border-color: var(--info-color) !important;
+    color: var(--info-color) !important;
+}
+
+.btn-outline-info:hover {
+    background-color: var(--info-color) !important;
+    color: #FFFFFF !important;
+}
+
+.btn-outline-secondary {
+    border-color: #C8C6C4 !important;
+    color: var(--text-muted) !important;
+}
+
+.btn-outline-secondary:hover {
+    background-color: #F3F2F1 !important;
+    color: var(--text-color) !important;
+}
+
+.btn-outline-success {
+    border-color: var(--success-color) !important;
+    color: var(--success-color) !important;
+}
+
+.btn-outline-success:hover {
+    background-color: var(--success-color) !important;
+    color: #FFFFFF !important;
+}
+
+.btn-outline-danger {
+    border-color: var(--danger-color) !important;
+    color: var(--danger-color) !important;
+}
+
+.btn-outline-danger:hover {
+    background-color: var(--danger-color) !important;
+    color: #FFFFFF !important;
+}
+
+.btn-warning {
+    background-color: var(--warning-color) !important;
+    border-color: var(--warning-color) !important;
+    color: #FFFFFF !important;
+}
+
+.btn-danger {
+    background-color: var(--danger-color) !important;
+    border-color: var(--danger-color) !important;
+}
+
+.card,
+.modal-content,
+.dropdown-menu,
+.list-group-item {
+    background-color: var(--surface-color) !important;
+    border-color: var(--border-color) !important;
+    color: var(--text-color) !important;
+}
+
+.card-header {
+    border-bottom-color: var(--border-color) !important;
+}
+
+.card-header:not([class*="bg-"]) {
+    background-color: #F3F2F1 !important;
+    color: var(--text-color);
+}
+
+.card-header.bg-primary {
+    background-color: var(--primary-color) !important;
+}
+
+.card-footer {
+    border-top-color: var(--border-color) !important;
+}
+
+.table {
+    --bs-table-color: var(--text-color);
+    --bs-table-bg: transparent;
+    --bs-table-border-color: var(--border-color);
+    --bs-table-striped-bg: #F8F7F6;
+    --bs-table-striped-color: var(--text-color);
+    --bs-table-hover-bg: #F3F2F1;
+    --bs-table-hover-color: var(--text-color);
+    color: var(--text-color) !important;
+}
+
+.table > :not(caption) > * > * {
+    border-bottom-color: var(--border-color) !important;
+}
+
+.badge.bg-primary {
+    background-color: var(--secondary-color) !important;
+    color: #FFFFFF !important;
+}
+
+.badge.bg-success {
+    background-color: var(--success-color) !important;
+    color: #FFFFFF !important;
+}
+
+.badge.bg-warning {
+    background-color: var(--warning-color) !important;
+    color: #FFFFFF !important;
+}
+
+.badge.bg-danger {
+    background-color: var(--danger-color) !important;
+}
+
+.badge.bg-info {
+    background-color: var(--info-color) !important;
+    color: #FFFFFF !important;
+}
+
+.text-primary {
+    color: var(--secondary-color) !important;
+}
+
+.text-muted {
+    color: var(--text-muted) !important;
+}
+
+a {
+    color: var(--secondary-color);
+}
+
+a:hover {
+    color: #004578;
+}
+
+.nav-link.active {
+    color: var(--sidebar-active-text) !important;
+    font-weight: 600;
+}
+
+.form-control,
+.form-select {
+    background-color: #FFFFFF !important;
+    border-color: #C8C6C4 !important;
+    color: var(--text-color) !important;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--secondary-color) !important;
+    box-shadow: 0 0 0 0.25rem rgba(15, 108, 189, 0.2) !important;
+}
+
+.form-control::placeholder {
+    color: #797775 !important;
+}
+
+.form-check-input:checked {
+    background-color: var(--secondary-color);
+    border-color: var(--secondary-color);
+}
+
+.alert-success {
+    background-color: #DFF6DD !important;
+    border-color: #9FD89F !important;
+    color: #0B6A0B !important;
+}
+
+.alert-danger {
+    background-color: #FDE7E9 !important;
+    border-color: #F1BBBC !important;
+    color: #A4262C !important;
+}
+
+.alert-warning {
+    background-color: #FFF4CE !important;
+    border-color: #FDE300 !important;
+    color: #8A3700 !important;
+}
+
+.alert-info {
+    background-color: #EFF6FC !important;
+    border-color: #C7E0F4 !important;
+    color: #004578 !important;
+}
+
+.modal-header,
+.modal-footer {
+    border-color: var(--border-color) !important;
+}
+
+.dropdown-item {
+    color: var(--text-color) !important;
+}
+
+.dropdown-item:hover,
+.dropdown-item:focus {
+    background-color: #F3F2F1 !important;
+    color: #004578 !important;
+}
+
+.progress {
+    background-color: #EDEBE9 !important;
+}
+
+.progress-bar {
+    background-color: var(--secondary-color) !important;
+}
+
+.footer {
+    background-color: transparent !important;
+    border-top: 1px solid var(--border-color);
+}
+
+.app-nav-link.active {
+    background-color: var(--sidebar-active-bg) !important;
+    color: var(--sidebar-active-text) !important;
+}
+
+/* FullCalendar palette */
+.fc {
+    --fc-border-color: var(--border-color);
+    --fc-page-bg-color: var(--surface-color);
+    --fc-neutral-bg-color: #F3F2F1;
+    --fc-today-bg-color: rgba(15, 108, 189, 0.08);
+    --fc-button-bg-color: var(--secondary-color);
+    --fc-button-border-color: var(--secondary-color);
+    --fc-button-hover-bg-color: var(--accent-color);
+    --fc-button-hover-border-color: var(--accent-color);
+    --fc-button-active-bg-color: #0F548C;
+    --fc-button-active-border-color: #0F548C;
+    --fc-event-bg-color: var(--secondary-color);
+    --fc-event-border-color: var(--secondary-color);
+}
+
+.fc .fc-col-header-cell-cushion,
+.fc .fc-daygrid-day-number {
+    color: var(--text-color);
+    text-decoration: none;
+}
+
+.fc .fc-toolbar-title {
+    color: var(--text-color);
+}
+
+/* Legacy dark-theme utility classes still used by the templates */
+.text-white {
+    color: var(--text-color) !important;
+}
+
+.bg-primary.text-white,
+.bg-primary .text-white,
+.bg-success.text-white,
+.bg-success .text-white,
+.bg-info.text-white,
+.bg-warning.text-white,
+.bg-danger.text-white,
+.btn.text-white,
+.badge.text-white,
+.app-topbar .text-white {
+    color: #FFFFFF !important;
+}
+
+.badge.bg-secondary {
+    background-color: var(--text-muted) !important;
+    color: #FFFFFF !important;
+}
+
+.badge.bg-light {
+    background-color: #FFFFFF !important;
+}
+
+.form-control.bg-secondary,
+.form-select.bg-secondary {
+    background-color: #FFFFFF !important;
+    border: 1px solid #C8C6C4 !important;
+    color: var(--text-color) !important;
+}

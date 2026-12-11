@@ -1,0 +1,256 @@
+/**
+ * Nord Theme
+ * Based on Nord color palette (https://www.nordtheme.com/)
+ */
+
+:root {
+    /* Nord Polar Night */
+    --nord0: #2E3440;
+    --nord1: #3B4252;
+    --nord2: #434C5E;
+    --nord3: #4C566A;
+    
+    /* Nord Snow Storm */
+    --nord4: #D8DEE9;
+    --nord5: #E5E9F0;
+    --nord6: #ECEFF4;
+    
+    /* Nord Frost */
+    --nord7: #8FBCBB;
+    --nord8: #88C0D0;
+    --nord9: #81A1C1;
+    --nord10: #5E81AC;
+    
+    /* Nord Aurora */
+    --nord11: #BF616A;
+    --nord12: #D08770;
+    --nord13: #EBCB8B;
+    --nord14: #A3BE8C;
+    --nord15: #B48EAD;
+    
+    /* Theme Variables */
+    --primary-color: #2E3440;
+    --secondary-color: #88C0D0;
+    --accent-color: #81A1C1;
+    --background-color: #2E3440;
+    --surface-color: #3B4252;
+    --text-color: #ECEFF4;
+    --text-muted: #D8DEE9;
+    --border-color: #4C566A;
+    --success-color: #A3BE8C;
+    --warning-color: #EBCB8B;
+    --danger-color: #BF616A;
+    --info-color: #88C0D0;
+    --sidebar-bg: #2E3440;
+    --sidebar-hover: #3B4252;
+    --sidebar-text: #D8DEE9;
+    --sidebar-border: #4C566A;
+    --sidebar-active-bg: rgba(136, 192, 208, 0.16);
+    --sidebar-active-text: #ECEFF4;
+    --topbar-bg: #2E3440;
+    --topbar-text: #ECEFF4;
+}
+
+body {
+    background-color: var(--background-color) !important;
+    color: var(--text-color) !important;
+}
+
+/* Override Bootstrap theme colors */
+.bg-primary {
+    background-color: var(--primary-color) !important;
+}
+
+.bg-secondary {
+    background-color: var(--surface-color) !important;
+}
+
+.bg-dark {
+    background-color: var(--primary-color) !important;
+}
+
+.btn-primary {
+    background-color: var(--secondary-color) !important;
+    border-color: var(--secondary-color) !important;
+    color: var(--primary-color) !important;
+}
+
+.btn-primary:hover {
+    background-color: var(--nord9) !important;
+    border-color: var(--nord9) !important;
+}
+
+.btn-secondary {
+    background-color: var(--surface-color) !important;
+    border-color: var(--border-color) !important;
+    color: var(--text-color) !important;
+}
+
+.btn-outline-primary {
+    color: var(--secondary-color) !important;
+    border-color: var(--secondary-color) !important;
+}
+
+.btn-outline-primary:hover {
+    background-color: var(--secondary-color) !important;
+    color: var(--primary-color) !important;
+}
+
+.card {
+    background-color: var(--surface-color) !important;
+    border-color: var(--border-color) !important;
+}
+
+.card-header {
+    background-color: rgba(136, 192, 208, 0.1) !important;
+    border-bottom-color: var(--border-color) !important;
+}
+
+.table {
+    color: var(--text-color) !important;
+    --bs-table-color: var(--text-color);
+}
+
+.badge.bg-primary {
+    background-color: var(--secondary-color) !important;
+    color: var(--primary-color) !important;
+}
+
+.badge.bg-success {
+    background-color: var(--success-color) !important;
+    color: var(--primary-color) !important;
+}
+
+.badge.bg-warning {
+    background-color: var(--warning-color) !important;
+    color: var(--primary-color) !important;
+}
+
+.badge.bg-danger {
+    background-color: var(--danger-color) !important;
+}
+
+.badge.bg-info {
+    background-color: var(--info-color) !important;
+    color: var(--primary-color) !important;
+}
+
+.text-primary {
+    color: var(--secondary-color) !important;
+}
+
+.text-muted {
+    color: var(--text-muted) !important;
+}
+
+.navbar-dark {
+    background-color: var(--primary-color) !important;
+}
+
+.navbar-dark .navbar-nav .nav-link {
+    color: var(--text-muted) !important;
+}
+
+.navbar-dark .navbar-nav .nav-link:hover,
+.navbar-dark .navbar-nav .nav-link.active {
+    color: var(--secondary-color) !important;
+}
+
+.footer {
+    background-color: var(--primary-color) !important;
+    border-top: 1px solid var(--border-color);
+}
+
+a {
+    color: var(--secondary-color);
+}
+
+a:hover {
+    color: var(--nord9);
+}
+
+.nav-link.active {
+    color: var(--secondary-color) !important;
+    font-weight: bold;
+}
+
+.form-control, .form-select {
+    background-color: var(--nord0) !important;
+    border-color: var(--border-color) !important;
+    color: var(--text-color) !important;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: var(--secondary-color) !important;
+    box-shadow: 0 0 0 0.25rem rgba(136, 192, 208, 0.25) !important;
+}
+
+.form-control::placeholder {
+    color: var(--text-muted) !important;
+}
+
+/* Alert styles */
+.alert-success {
+    background-color: rgba(163, 190, 140, 0.2) !important;
+    border-color: var(--success-color) !important;
+    color: var(--success-color) !important;
+}
+
+.alert-danger {
+    background-color: rgba(191, 97, 106, 0.2) !important;
+    border-color: var(--danger-color) !important;
+    color: var(--danger-color) !important;
+}
+
+.alert-warning {
+    background-color: rgba(235, 203, 139, 0.2) !important;
+    border-color: var(--warning-color) !important;
+    color: var(--warning-color) !important;
+}
+
+.alert-info {
+    background-color: rgba(136, 192, 208, 0.2) !important;
+    border-color: var(--info-color) !important;
+    color: var(--info-color) !important;
+}
+
+/* Modal styles */
+.modal-content {
+    background-color: var(--surface-color) !important;
+    border-color: var(--border-color) !important;
+}
+
+.modal-header, .modal-footer {
+    border-color: var(--border-color) !important;
+}
+
+/* Dropdown styles */
+.dropdown-menu {
+    background-color: var(--surface-color) !important;
+    border-color: var(--border-color) !important;
+}
+
+.dropdown-item {
+    color: var(--text-color) !important;
+}
+
+.dropdown-item:hover {
+    background-color: var(--nord2) !important;
+    color: var(--secondary-color) !important;
+}
+
+/* List group */
+.list-group-item {
+    background-color: var(--surface-color) !important;
+    border-color: var(--border-color) !important;
+    color: var(--text-color) !important;
+}
+
+/* Progress bar */
+.progress {
+    background-color: var(--nord2) !important;
+}
+
+.progress-bar {
+    background-color: var(--secondary-color) !important;
+}

@@ -1,0 +1,246 @@
+/**
+ * Dracula Theme
+ * Based on Dracula color palette (https://draculatheme.com/)
+ */
+
+:root {
+    /* Dracula Color Palette */
+    --dracula-background: #282a36;
+    --dracula-current-line: #44475a;
+    --dracula-foreground: #f8f8f2;
+    --dracula-comment: #6272a4;
+    --dracula-cyan: #8be9fd;
+    --dracula-green: #50fa7b;
+    --dracula-orange: #ffb86c;
+    --dracula-pink: #ff79c6;
+    --dracula-purple: #bd93f9;
+    --dracula-red: #ff5555;
+    --dracula-yellow: #f1fa8c;
+    
+    /* Theme Variables */
+    --primary-color: #282a36;
+    --secondary-color: #bd93f9;
+    --accent-color: #ff79c6;
+    --background-color: #282a36;
+    --surface-color: #44475a;
+    --text-color: #f8f8f2;
+    --text-muted: #6272a4;
+    --border-color: #6272a4;
+    --success-color: #50fa7b;
+    --warning-color: #f1fa8c;
+    --danger-color: #ff5555;
+    --info-color: #8be9fd;
+    --sidebar-bg: #282a36;
+    --sidebar-hover: #44475a;
+    --sidebar-text: #f8f8f2;
+    --sidebar-border: #6272a4;
+    --sidebar-active-bg: rgba(189, 147, 249, 0.2);
+    --sidebar-active-text: #f8f8f2;
+    --topbar-bg: #282a36;
+    --topbar-text: #f8f8f2;
+}
+
+body {
+    background-color: var(--background-color) !important;
+    color: var(--text-color) !important;
+}
+
+/* Override Bootstrap theme colors */
+.bg-primary {
+    background-color: var(--primary-color) !important;
+}
+
+.bg-secondary {
+    background-color: var(--surface-color) !important;
+}
+
+.bg-dark {
+    background-color: var(--primary-color) !important;
+}
+
+.btn-primary {
+    background-color: var(--secondary-color) !important;
+    border-color: var(--secondary-color) !important;
+    color: var(--primary-color) !important;
+}
+
+.btn-primary:hover {
+    background-color: var(--accent-color) !important;
+    border-color: var(--accent-color) !important;
+}
+
+.btn-secondary {
+    background-color: var(--surface-color) !important;
+    border-color: var(--border-color) !important;
+    color: var(--text-color) !important;
+}
+
+.btn-outline-primary {
+    color: var(--secondary-color) !important;
+    border-color: var(--secondary-color) !important;
+}
+
+.btn-outline-primary:hover {
+    background-color: var(--secondary-color) !important;
+    color: var(--primary-color) !important;
+}
+
+.card {
+    background-color: var(--surface-color) !important;
+    border-color: var(--border-color) !important;
+}
+
+.card-header {
+    background-color: rgba(189, 147, 249, 0.1) !important;
+    border-bottom-color: var(--border-color) !important;
+}
+
+.table {
+    color: var(--text-color) !important;
+    --bs-table-color: var(--text-color);
+}
+
+.badge.bg-primary {
+    background-color: var(--secondary-color) !important;
+    color: var(--primary-color) !important;
+}
+
+.badge.bg-success {
+    background-color: var(--success-color) !important;
+    color: var(--primary-color) !important;
+}
+
+.badge.bg-warning {
+    background-color: var(--warning-color) !important;
+    color: var(--primary-color) !important;
+}
+
+.badge.bg-danger {
+    background-color: var(--danger-color) !important;
+    color: var(--primary-color) !important;
+}
+
+.badge.bg-info {
+    background-color: var(--info-color) !important;
+    color: var(--primary-color) !important;
+}
+
+.text-primary {
+    color: var(--secondary-color) !important;
+}
+
+.text-muted {
+    color: var(--text-muted) !important;
+}
+
+.navbar-dark {
+    background-color: var(--primary-color) !important;
+}
+
+.navbar-dark .navbar-nav .nav-link {
+    color: var(--text-muted) !important;
+}
+
+.navbar-dark .navbar-nav .nav-link:hover,
+.navbar-dark .navbar-nav .nav-link.active {
+    color: var(--secondary-color) !important;
+}
+
+.footer {
+    background-color: var(--primary-color) !important;
+    border-top: 1px solid var(--border-color);
+}
+
+a {
+    color: var(--secondary-color);
+}
+
+a:hover {
+    color: var(--accent-color);
+}
+
+.nav-link.active {
+    color: var(--secondary-color) !important;
+    font-weight: bold;
+}
+
+.form-control, .form-select {
+    background-color: var(--dracula-background) !important;
+    border-color: var(--border-color) !important;
+    color: var(--text-color) !important;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: var(--secondary-color) !important;
+    box-shadow: 0 0 0 0.25rem rgba(189, 147, 249, 0.25) !important;
+}
+
+.form-control::placeholder {
+    color: var(--text-muted) !important;
+}
+
+/* Alert styles */
+.alert-success {
+    background-color: rgba(80, 250, 123, 0.2) !important;
+    border-color: var(--success-color) !important;
+    color: var(--success-color) !important;
+}
+
+.alert-danger {
+    background-color: rgba(255, 85, 85, 0.2) !important;
+    border-color: var(--danger-color) !important;
+    color: var(--danger-color) !important;
+}
+
+.alert-warning {
+    background-color: rgba(241, 250, 140, 0.2) !important;
+    border-color: var(--warning-color) !important;
+    color: var(--warning-color) !important;
+}
+
+.alert-info {
+    background-color: rgba(139, 233, 253, 0.2) !important;
+    border-color: var(--info-color) !important;
+    color: var(--info-color) !important;
+}
+
+/* Modal styles */
+.modal-content {
+    background-color: var(--surface-color) !important;
+    border-color: var(--border-color) !important;
+}
+
+.modal-header, .modal-footer {
+    border-color: var(--border-color) !important;
+}
+
+/* Dropdown styles */
+.dropdown-menu {
+    background-color: var(--surface-color) !important;
+    border-color: var(--border-color) !important;
+}
+
+.dropdown-item {
+    color: var(--text-color) !important;
+}
+
+.dropdown-item:hover {
+    background-color: var(--dracula-current-line) !important;
+    color: var(--secondary-color) !important;
+}
+
+/* List group */
+.list-group-item {
+    background-color: var(--surface-color) !important;
+    border-color: var(--border-color) !important;
+    color: var(--text-color) !important;
+}
+
+/* Progress bar */
+.progress {
+    background-color: var(--dracula-current-line) !important;
+}
+
+.progress-bar {
+    background-color: var(--secondary-color) !important;
+}
